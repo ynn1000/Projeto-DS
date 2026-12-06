@@ -51,6 +51,28 @@ public class SubverbaRepository {
                 .list();
     }
 
+    public Optional<BigDecimal> bloquearLimite(int caixaId, int periodoId, int categoriaId) {
+        boolean bloqueado = jdbc.sql("""
+                SELECT o.id FROM public.orcamento_periodo o
+                JOIN public.caixa c ON c.empresa_junior_id = o.empresa_junior_id
+                WHERE c.id = :caixaId AND o.id = :periodoId AND o.status <> 'ENCERRADO'
+                FOR UPDATE OF o
+                """)
+                .param("caixaId", caixaId)
+                .param("periodoId", periodoId)
+                .query(Integer.class).optional().isPresent();
+        if (!bloqueado) return Optional.empty();
+
+        return jdbc.sql("SELECT round(o.valor_total * d.percentual / 100, 2) " + DISTRIBUICAO_DO_CAIXA + """
+                  AND cat.ativa AND o.status <> 'ENCERRADO'
+                """)
+                .param("caixaId", caixaId)
+                .param("periodoId", periodoId)
+                .param("categoriaId", categoriaId)
+                .query(BigDecimal.class)
+                .optional();
+    }
+
     public Optional<SubverbaDTO> criar(int caixaId, int periodoId, int categoriaId,
                                       String nome, BigDecimal valor) {
         return jdbc.sql("""

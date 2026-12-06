@@ -8,9 +8,11 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -33,6 +35,7 @@ public class SubverbaService {
         return repository.listar(periodoId, categoriaId);
     }
 
+    @Transactional
     public SubverbaDTO criar(int periodoId, int categoriaId, SubverbaCreateDTO dto) {
         if (dto == null || dto.nome() == null || dto.nome().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o nome da subverba.");
@@ -42,6 +45,24 @@ public class SubverbaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O nome deve ter até 80 caracteres.");
         }
         BigDecimal valor = dto.valorReservado();
+        int caixa = caixaId();
+        if (dto.percentual() != null) {
+            BigDecimal percentual = dto.percentual();
+            if (percentual.signum() <= 0 || percentual.compareTo(BigDecimal.valueOf(100)) > 0
+                    || percentual.stripTrailingZeros().scale() > 2) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Informe um percentual entre 0,01% e 100%, com até duas casas decimais.");
+            }
+            BigDecimal limite = repository.bloquearLimite(caixa, periodoId, categoriaId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                            "Verba ativa não encontrada em um período aberto."));
+            BigDecimal valorCalculado = limite.multiply(percentual).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
+            if (valor != null && valor.compareTo(valorCalculado) != 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "O teto da categoria mudou. Recarregue a distribuição antes de criar a subcategoria.");
+            }
+            valor = valorCalculado;
+        }
         if (valor == null || valor.signum() <= 0 || valor.compareTo(MAXIMO) > 0
                 || valor.stripTrailingZeros().scale() > 2) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -49,7 +70,7 @@ public class SubverbaService {
         }
 
         try {
-            return repository.criar(caixaId(), periodoId, categoriaId, nome, valor)
+            return repository.criar(caixa, periodoId, categoriaId, nome, valor)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "Verba ativa não encontrada em um período aberto."));
         } catch (DuplicateKeyException e) {

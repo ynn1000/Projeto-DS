@@ -55,4 +55,20 @@ public class MetaFinanceiraRepository {
                 .query(Integer.class)
                 .optional();
     }
+
+    public boolean atualizar(int id, String nome, LocalDate inicio, LocalDate fim, BigDecimal valor) {
+        return jdbc.sql("""
+                UPDATE public.meta_financeira m
+                SET nome = :nome, data_inicio = :inicio, data_fim = :fim, valor_meta = :valor
+                WHERE m.id = :id AND EXISTS (
+                    SELECT 1 FROM public.caixa c WHERE c.empresa_junior_id = m.empresa_junior_id
+                )
+                """)
+                .param("id", id)
+                .param("nome", nome)
+                .param("inicio", inicio)
+                .param("fim", fim)
+                .param("valor", valor)
+                .update() == 1;
+    }
 }

@@ -42,6 +42,6 @@ public class SubverbaController {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ProblemDetail> responderJsonInvalido() {
         return ResponseEntity.badRequest().body(ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST, "Informe nome e valorReservado em um JSON válido."));
+                HttpStatus.BAD_REQUEST, "Informe nome e valorReservado ou percentual em um JSON válido."));
     }
 }

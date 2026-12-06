@@ -42,6 +42,13 @@ public class TransacaoController {
     @GetMapping("/opcoes/periodos-orcamento-ativos")
     public List<PeriodoOrcamentoOpcaoDTO> periodosOrcamentoAtivos() { return service.listarPeriodosOrcamentoAtivos(); }
 
+    @GetMapping("/limites-orcamentarios")
+    public List<TransacaoRepository.LimiteOrcamentario> limitesOrcamentarios(
+            @RequestParam int categoriaId, @RequestParam(required = false) Integer subverbaId,
+            @RequestParam LocalDate data) {
+        return service.limitesOrcamentarios(categoriaId, subverbaId, data);
+    }
+
     @GetMapping("/resumo")
     public TransacaoResumo resumo(@RequestParam LocalDate dataInicio, @RequestParam LocalDate dataFim) {
         return service.resumir(dataInicio, dataFim);

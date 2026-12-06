@@ -94,6 +94,7 @@
 .dashboard-chart text { fill: #5d5d64; font-size: 11px; }
 .dashboard-chart-baseline { stroke: #a9a9ab; stroke-width: 1; }
 .dashboard-bar-positive { fill: var(--hut8-accent-hover); }
+.dashboard-bar-negative { fill: var(--hut8-danger); }
 .dashboard-bar-neutral { fill: #bdbdbf; }
 .dashboard-caption { margin: 4px 0 0; color: #5d5d64; font-size: .73rem; text-align: center; }
 
@@ -178,6 +179,10 @@
     color: var(--hut8-ink);
     font: inherit;
     font-weight: 450;
+}
+.dashboard-dialog select:focus-visible {
+    outline: 2px solid #456600;
+    outline-offset: 3px;
 }
 .dashboard-dialog .dashboard-valor {
     text-align: start;

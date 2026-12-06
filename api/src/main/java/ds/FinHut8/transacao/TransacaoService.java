@@ -27,6 +27,12 @@ public class TransacaoService {
     }
 
     @Transactional(readOnly = true)
+    public List<TransacaoRepository.LimiteOrcamentario> limitesOrcamentarios(
+            int categoriaId, Integer subverbaId, LocalDate data) {
+        return repository.limitesOrcamentarios(caixaId(), categoriaId, subverbaId, data);
+    }
+
+    @Transactional(readOnly = true)
     public List<TransacaoResponseDTO> listar(TipoTransacao tipo, CategoriaTransacao categoriaTransacao,
             Integer categoriaId, Integer projetoId, LocalDate inicio, LocalDate fim) {
         validarFiltros(categoriaId, projetoId, inicio, fim);

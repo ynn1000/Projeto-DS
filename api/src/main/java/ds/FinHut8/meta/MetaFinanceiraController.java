@@ -1,10 +1,15 @@
 package ds.FinHut8.meta;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -40,6 +45,28 @@ public class MetaFinanceiraController {
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public void criar(@RequestBody NovaMeta meta) {
+        NovaMeta validada = validar(meta);
+        repository.criar(validada.nome(), validada.dataInicio(), validada.dataFim(), validada.valorMeta())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Não foi possível identificar a empresa pelo caixa."));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void atualizar(@PathVariable int id, @RequestBody NovaMeta meta) {
+        NovaMeta validada = validar(meta);
+        if (!repository.atualizar(id, validada.nome(), validada.dataInicio(), validada.dataFim(), validada.valorMeta())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada.");
+        }
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ProblemDetail> responderErro(ResponseStatusException erro) {
+        return ResponseEntity.status(erro.getStatusCode()).body(erro.getBody());
+    }
+
+    private NovaMeta validar(NovaMeta meta) {
         String nome = meta.nome() == null ? "" : meta.nome().strip();
         if (nome.isBlank() || nome.codePointCount(0, nome.length()) > 120) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um nome de até 120 caracteres.");
@@ -55,8 +82,6 @@ public class MetaFinanceiraController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um valor positivo de até R$ 9.999.999,99.");
         }
 
-        repository.criar(nome, meta.dataInicio(), meta.dataFim(), valor)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Não foi possível identificar a empresa pelo caixa."));
+        return new NovaMeta(nome, meta.dataInicio(), meta.dataFim(), valor);
     }
 }

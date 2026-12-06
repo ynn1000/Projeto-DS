@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { Login } from './pages/login';
 import { Dashboard } from './pages/dashboard';
+import { Distribuicao } from './pages/distribuicao';
 import { Metas } from './pages/metas';
 import { Equipe } from './pages/equipe'
 import { AppLayout } from './layouts/AppLayout/AppLayout';
@@ -48,7 +49,7 @@ const router = createBrowserRouter([
                     { path: ':id', element: <OrcamentoDetalhes /> },
                 ],
             },
-            { path: 'distribuicao', element: <EmDesenvolvimento titulo="Distribuição" /> },
+            { path: 'distribuicao', element: <Distribuicao /> },
             { path: 'metas', element: <Metas /> },
             { path: 'equipe', element: <Equipe /> },
             { path: 'perfil', element: <EmDesenvolvimento titulo="Perfil" /> },

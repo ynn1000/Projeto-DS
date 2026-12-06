@@ -15,7 +15,20 @@
     --hut8-text: #15151a;
     --hut8-text-muted: #77777d;
     --hut8-line: #e2e2e2;
+    --hut8-danger: #a91f1f;
 }
+
+.aviso-limite-orcamentario {
+    margin: 12px 0;
+    padding: 10px 14px;
+    border: 1px solid var(--hut8-danger);
+    border-radius: 8px;
+    color: var(--hut8-danger);
+    background: #fff5f5;
+    font-size: .875rem;
+}
+
+.aviso-limite-orcamentario ul { margin: 6px 0 0; padding-inline-start: 20px; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }

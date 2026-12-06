@@ -119,6 +119,36 @@ public class TransacaoRepository {
                 .param("subverbaId", subverbaId).param("data", data).query(Boolean.class).single();
     }
 
+    public record LimiteOrcamentario(String tipo, String nome, String periodo, BigDecimal restante) {}
+
+    public List<LimiteOrcamentario> limitesOrcamentarios(int caixaId, int categoriaId,
+                                                         Integer subverbaId, LocalDate data) {
+        return jdbc.sql("""
+                WITH limites AS (
+                    SELECT o.id AS periodo_id, o.nome AS periodo, v.categoria, v.saldo_categoria
+                    FROM public.vw_consumo_orcamento v
+                    JOIN public.orcamento_periodo o ON o.id = v.orcamento_periodo_id
+                    JOIN public.caixa c ON c.empresa_junior_id = o.empresa_junior_id
+                    WHERE c.id = :caixaId AND v.categoria_id = :categoriaId
+                      AND o.status = 'ATIVO' AND :data BETWEEN o.data_inicio AND o.data_fim
+                      AND (:subverbaId IS NULL OR EXISTS (
+                          SELECT 1 FROM public.subverba s WHERE s.id = :subverbaId
+                            AND s.orcamento_periodo_id = o.id AND s.categoria_id = v.categoria_id
+                      ))
+                )
+                SELECT 'Categoria' AS tipo, categoria AS nome, periodo, saldo_categoria AS restante
+                FROM limites
+                UNION ALL
+                SELECT 'Subcategoria', s.nome, l.periodo, s.saldo_subverba
+                FROM public.vw_consumo_subverba s
+                JOIN limites l ON l.periodo_id = s.orcamento_periodo_id
+                WHERE s.id = :subverbaId
+                ORDER BY tipo, periodo, nome
+                """).param("caixaId", caixaId).param("categoriaId", categoriaId).param("data", data)
+                .param("subverbaId", subverbaId, Types.INTEGER)
+                .query(LimiteOrcamentario.class).list();
+    }
+
     public boolean projetoPertenceAoCaixa(Integer caixaId, Integer projetoId) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM public.projeto p JOIN public.caixa c

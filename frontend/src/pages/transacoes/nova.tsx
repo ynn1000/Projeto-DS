@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AvisoLimiteOrcamentario } from '../../components/AvisoLimiteOrcamentario/AvisoLimiteOrcamentario';
 import { getApiError } from '../../services/api';
 import { transacaoService } from '../../services/transacaoService';
 import type {
@@ -228,6 +229,8 @@ export function NovaTransacao() {
                                 </label>}
                             </>}
                         </>}
+                        {tipo === 'DESPESA' && <AvisoLimiteOrcamentario categoriaId={categoriaOrcamentariaId}
+                            subverbaId={subverbaId} data={dataMovimento} valorCentavos={Math.round(converterMoeda(valor) * 100)} />}
                         <section className="transaction-optional-attachment" aria-label="Comprovante opcional">
                             <h3>Comprovante <span className="optional-label">Opcional</span></h3>
                             <label className="transaction-field">Tipo de documento

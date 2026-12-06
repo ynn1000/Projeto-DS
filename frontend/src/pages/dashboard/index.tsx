@@ -40,10 +40,11 @@ function FluxoCaixa({ meses }: { meses: ReturnType<typeof resumirMeses> }) {
             {meses.map((mes, indice) => {
                 const h = Math.max(2, Math.abs(mes.liquido) / escala * altura);
                 const x = 40 + indice * 80;
+                const estado = mes.liquido === 0 ? 'neutral' : mes.liquido < 0 ? 'negative' : 'positive';
                 return <g key={mes.chave}>
                     <title>{mes.rotulo} {mes.ano} · {moeda.format(mes.liquido)}</title>
                     <rect x={x - 18} y={mes.liquido < 0 ? base : base - h} width="36" height={h} rx="4"
-                        className={mes.liquido > 0 ? 'dashboard-bar-positive' : 'dashboard-bar-neutral'} />
+                        className={`dashboard-bar-${estado}`} />
                     <text x={x} y="143" textAnchor="middle">{mes.rotulo}</text>
                 </g>;
             })}

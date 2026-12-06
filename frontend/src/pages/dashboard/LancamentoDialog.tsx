@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AvisoLimiteOrcamentario } from '../../components/AvisoLimiteOrcamentario/AvisoLimiteOrcamentario';
 import { getApiError } from '../../services/api';
 import {
     categoriasTransacao, dashboardService, type CategoriaTransacao,
@@ -52,6 +53,7 @@ export function LancamentoDialog({ tipoInicial, onClose, onSaved }: Props) {
     const subverbas = atual?.opcoes?.subverbas.filter(opcao => opcao.categoriaOrcamentariaId === Number(verba)) ?? [];
     const despesa = tipo === 'DESPESA';
     const carregandoVerbas = despesa && Boolean(data) && !atual;
+    const subverbaSelecionada = subverbas.some(opcao => opcao.id === Number(subverba)) ? subverba : '';
 
     async function salvar(evento: FormEvent<HTMLFormElement>) {
         evento.preventDefault();
@@ -71,7 +73,7 @@ export function LancamentoDialog({ tipoInicial, onClose, onSaved }: Props) {
                 categoriaTransacao: dados.get('categoriaTransacao') as CategoriaTransacao,
                 dataMovimento: data,
                 categoriaOrcamentariaId: despesa ? Number(verba) : null,
-                subverbaId: despesa && subverbas.some(opcao => opcao.id === Number(subverba)) ? Number(subverba) : null,
+                subverbaId: despesa && subverbaSelecionada ? Number(subverbaSelecionada) : null,
             });
             onSaved();
         } catch (falha) {
@@ -140,15 +142,19 @@ export function LancamentoDialog({ tipoInicial, onClose, onSaved }: Props) {
                             <label>Subverba (opcional)
                                 <select value={subverba} disabled={!subverbas.length}
                                     onChange={evento => setSubverba(evento.target.value)}>
-                                    <option value="">Sem subverba</option>
+                                    <option value="">{carregandoVerbas ? 'Carregando…' : 'Sem subverba'}</option>
                                     {subverbas.map(opcao => <option key={opcao.id} value={opcao.id}>
-                                        {opcao.nome} · {opcao.periodo}
+                                        {subverbas.some(outra => outra.id !== opcao.id && outra.nome === opcao.nome)
+                                            ? `${opcao.nome} · ${opcao.periodo}`
+                                            : opcao.nome}
                                     </option>)}
                                 </select>
                             </label>
                         </>}
                     </div>
                 </fieldset>
+                {despesa && <AvisoLimiteOrcamentario categoriaId={verba} subverbaId={subverbaSelecionada}
+                    data={data} valorCentavos={valorCentavos} />}
                 {despesa && atual?.erro && <p className="dashboard-message" role="alert">{atual.erro}</p>}
                 {despesa && atual?.opcoes && !verbas.length &&
                     <p className="dashboard-message">Não há verbas orçamentárias ativas cadastradas.</p>}

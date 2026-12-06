@@ -29,7 +29,27 @@ export function Metas() {
     const [valorDigitado, setValorDigitado] = useState('');
     const [salvando, setSalvando] = useState(false);
     const [erroCadastro, setErroCadastro] = useState('');
-    const [metaCriada, setMetaCriada] = useState(false);
+    const [mensagem, setMensagem] = useState('');
+    const [metaEmEdicao, setMetaEmEdicao] = useState<Meta>();
+    const [historicoAberto, setHistoricoAberto] = useState(false);
+    const [metaSelecionada, setMetaSelecionada] = useState<number>();
+
+    const metas = painel?.metas ?? [];
+    const hoje = new Date();
+    const dia = [hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate()]
+        .map((parte) => String(parte).padStart(2, '0')).join('-');
+    const destaque = metas.find((meta) => meta.id === metaSelecionada)
+        ?? metas.find((meta) => meta.dataInicio <= dia && dia <= meta.dataFim)
+        ?? metas.at(-1);
+    const progresso = destaque ? destaque.valorRealizado / destaque.valorMeta : 0;
+
+    function abrirFormulario(meta?: Meta) {
+        setMensagem('');
+        setErroCadastro('');
+        setMetaEmEdicao(meta);
+        setValorDigitado(meta ? moeda.format(meta.valorMeta).replace(/^R\$\s*/, '') : '');
+        setFormularioAberto(true);
+    }
 
     useEffect(() => {
         const controller = new AbortController();
@@ -48,7 +68,7 @@ export function Metas() {
         setRevisao((atual) => atual + 1);
     }
 
-    async function criarMeta(event: FormEvent<HTMLFormElement>) {
+    async function salvarMeta(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const campos = new FormData(event.currentTarget);
         const nome = String(campos.get('nome')).trim();
@@ -69,12 +89,18 @@ export function Metas() {
         setErroCadastro('');
         setSalvando(true);
         try {
-            await api.post('/metas', { nome, dataInicio, dataFim, valorMeta });
+            const dados = { nome, dataInicio, dataFim, valorMeta };
+            if (metaEmEdicao) {
+                await api.put(`/metas/${metaEmEdicao.id}`, dados);
+            } else {
+                await api.post('/metas', dados);
+                setMetaSelecionada(undefined);
+            }
             setFormularioAberto(false);
-            setMetaCriada(true);
+            setMensagem(metaEmEdicao ? 'Meta atualizada com sucesso.' : 'Meta cadastrada com sucesso.');
             atualizar();
         } catch (error) {
-            setErroCadastro(getApiError(error, 'Não foi possível cadastrar a meta.'));
+            setErroCadastro(getApiError(error, 'Não foi possível salvar a meta.'));
         } finally {
             setSalvando(false);
         }
@@ -82,68 +108,107 @@ export function Metas() {
 
     return (
         <section className="metas-page">
-            <header className="metas-header">
+            <header className="app-page-header metas-header">
                 <div>
                     <h1>Metas financeiras</h1>
-                    <p>Acompanhe as receitas registradas no período de cada meta.</p>
+                    <p className="page-header-breadcrumb">
+                        Hut8 / {painel?.podeCriar ? 'Diretor / ' : ''}Acompanhamento de metas
+                    </p>
                 </div>
                 {painel?.podeCriar && !formularioAberto && (
-                    <button className="metas-primary" type="button" onClick={() => {
-                        setMetaCriada(false);
-                        setValorDigitado('');
-                        setErroCadastro('');
-                        setFormularioAberto(true);
-                    }}>+ Nova meta</button>
+                    <button className="page-header-action metas-primary" type="button"
+                        onClick={() => abrirFormulario()}>+ Definir meta</button>
                 )}
             </header>
 
-            {formularioAberto && (
-                <form className="metas-form" onSubmit={criarMeta} aria-labelledby="nova-meta">
-                    <h2 id="nova-meta">Nova meta</h2>
-                    <fieldset disabled={salvando}>
-                        <label>Nome<input name="nome" maxLength={120} required /></label>
-                        <label>Valor da meta (R$)
-                            <input name="valorMeta" type="text" inputMode="numeric" placeholder="0,00" required
-                                value={valorDigitado}
-                                onChange={(event) => setValorDigitado(aplicarMascaraMoeda(event.currentTarget.value, 9))}
-                            />
-                        </label>
-                        <label>Data inicial<input name="dataInicio" type="date" required /></label>
-                        <label>Data final<input name="dataFim" type="date" required /></label>
-                    </fieldset>
-                    {erroCadastro && <p className="metas-error" role="alert">{erroCadastro}</p>}
-                    <div className="metas-actions">
-                        <button type="button" disabled={salvando} onClick={() => setFormularioAberto(false)}>Cancelar</button>
-                        <button className="metas-primary" type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar meta'}</button>
-                    </div>
-                </form>
-            )}
+            <div className="metas-body">
+                {formularioAberto && (
+                    <form className="metas-form" onSubmit={salvarMeta} aria-labelledby="nova-meta">
+                        <h2 id="nova-meta">{metaEmEdicao ? 'Alterar meta financeira' : 'Definir meta'}</h2>
+                        <fieldset disabled={salvando}>
+                            <label>Nome<input name="nome" defaultValue={metaEmEdicao?.nome} maxLength={120} required /></label>
+                            <label>Valor da meta (R$)
+                                <input name="valorMeta" type="text" inputMode="numeric" placeholder="0,00" required
+                                    value={valorDigitado}
+                                    onChange={(event) => setValorDigitado(aplicarMascaraMoeda(event.currentTarget.value, 9))}
+                                />
+                            </label>
+                            <label>Data inicial<input name="dataInicio" defaultValue={metaEmEdicao?.dataInicio} type="date" required /></label>
+                            <label>Data final<input name="dataFim" defaultValue={metaEmEdicao?.dataFim} type="date" required /></label>
+                        </fieldset>
+                        {erroCadastro && <p className="metas-error" role="alert">{erroCadastro}</p>}
+                        <div className="metas-actions">
+                            <button type="button" disabled={salvando} onClick={() => setFormularioAberto(false)}>Cancelar</button>
+                            <button className="metas-primary" type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar meta'}</button>
+                        </div>
+                    </form>
+                )}
 
-            {metaCriada && <p role="status">Meta cadastrada com sucesso.</p>}
-            {erroLista && (
-                <div className="metas-feedback">
-                    <p className="metas-error" role="alert">{erroLista}</p>
-                    <button type="button" onClick={atualizar}>Tentar novamente</button>
-                </div>
-            )}
-            {!painel && !erroLista && <p role="status">Carregando metas…</p>}
-            {painel?.metas.length === 0 && <p className="metas-feedback">Nenhuma meta cadastrada.</p>}
-            <div className="metas-grid">
-                {painel?.metas.map((meta) => {
-                    const progresso = meta.valorRealizado / meta.valorMeta;
-                    return (
-                        <article className="metas-card" key={meta.id}>
-                            <h2>{meta.nome}</h2>
-                            <p>{data.format(new Date(meta.dataInicio))} a {data.format(new Date(meta.dataFim))}</p>
-                            <dl>
-                                <div><dt>Realizado</dt><dd>{moeda.format(meta.valorRealizado)}</dd></div>
-                                <div><dt>Meta</dt><dd>{moeda.format(meta.valorMeta)}</dd></div>
-                            </dl>
-                            <progress aria-label={`Progresso de ${meta.nome}`} max={1} value={Math.min(progresso, 1)} />
-                            <p className="metas-progress">{porcentagem.format(progresso)} da meta</p>
+                {mensagem && <p className="metas-feedback" role="status">{mensagem}</p>}
+                {erroLista && (
+                    <div className="metas-feedback">
+                        <p className="metas-error" role="alert">{erroLista}</p>
+                        <button type="button" onClick={atualizar}>Tentar novamente</button>
+                    </div>
+                )}
+                {!painel && !erroLista && <p role="status">Carregando metas…</p>}
+                {painel?.metas.length === 0 && <p className="metas-feedback">Nenhuma meta cadastrada.</p>}
+                {destaque && (
+                    <>
+                        <article className="metas-card metas-destaque">
+                            <h2>{destaque.nome}</h2>
+                            <strong className="metas-valor">{moeda.format(destaque.valorMeta)}</strong>
+                            <p>Valor de referência da meta</p>
+                            <progress aria-label={`Progresso de ${destaque.nome}`} max={1}
+                                value={Math.min(Math.max(progresso, 0), 1)} />
+                            <div className="metas-progress">
+                                <strong>{porcentagem.format(progresso)} realizado</strong>
+                                <span>{moeda.format(destaque.valorRealizado)} arrecadados</span>
+                            </div>
                         </article>
-                    );
-                })}
+
+                        <div className="metas-grid">
+                            <section className="metas-card metas-indicadores">
+                                <h2>Indicadores</h2>
+                                <dl>
+                                    <div><dt>Objetivo</dt><dd>{moeda.format(destaque.valorMeta)}</dd></div>
+                                    <div><dt>Arrecadado</dt><dd>{moeda.format(destaque.valorRealizado)}</dd></div>
+                                    <div><dt>Falta arrecadar</dt><dd>{moeda.format(Math.max(0, destaque.valorMeta - destaque.valorRealizado))}</dd></div>
+                                </dl>
+                            </section>
+                            <section className="metas-card metas-gerenciar">
+                                <h2>{painel?.podeCriar ? 'Gerenciar meta' : 'Acompanhar meta'}</h2>
+                                <p>Período de {data.format(new Date(destaque.dataInicio))} a {data.format(new Date(destaque.dataFim))}.</p>
+                                <div className="metas-gerenciar-acoes">
+                                    {painel?.podeCriar && (
+                                        <button className="metas-primary" type="button" disabled={formularioAberto}
+                                            onClick={() => abrirFormulario(destaque)}>Alterar meta financeira</button>
+                                    )}
+                                    <button type="button" aria-expanded={historicoAberto} aria-controls="metas-historico"
+                                        onClick={() => setHistoricoAberto((aberto) => !aberto)}>
+                                        {historicoAberto ? 'Ocultar histórico' : 'Consultar histórico'}
+                                    </button>
+                                </div>
+                            </section>
+                        </div>
+                        <section className="metas-card metas-historico" id="metas-historico" hidden={!historicoAberto}>
+                            <h2>Histórico de metas</h2>
+                            <ul>
+                                {[...metas].reverse().map((meta) => (
+                                    <li key={meta.id}>
+                                            <button type="button" aria-pressed={meta.id === destaque.id}
+                                                disabled={formularioAberto}
+                                                onClick={() => setMetaSelecionada(meta.id)}>
+                                            <strong>{meta.nome}</strong>
+                                            <span>{data.format(new Date(meta.dataInicio))} a {data.format(new Date(meta.dataFim))}</span>
+                                            <span>{moeda.format(meta.valorMeta)}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    </>
+                )}
             </div>
         </section>
     );
