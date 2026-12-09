@@ -202,6 +202,18 @@ public class TransacaoRepository {
                 .query(this::mapComprovante).list();
     }
 
+    public java.util.Optional<String> referenciaComprovante(Integer caixaId, Integer id) {
+        return jdbc.sql("""
+                SELECT cp.arquivo_ref FROM public.comprovante cp
+                JOIN public.caixa cx ON cx.id = :caixaId
+                LEFT JOIN public.transacao t ON t.id = cp.transacao_id
+                LEFT JOIN public.prestacao p ON p.id = cp.prestacao_id
+                LEFT JOIN public.contrato ct ON ct.id = p.contrato_id
+                LEFT JOIN public.projeto pr ON pr.id = ct.projeto_id
+                WHERE cp.id = :id AND (t.caixa_id = cx.id OR pr.empresa_junior_id = cx.empresa_junior_id)
+                """).param("caixaId", caixaId).param("id", id).query(String.class).optional();
+    }
+
     public boolean transacaoExisteNoCaixa(Integer caixaId, Integer transacaoId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM public.transacao WHERE caixa_id = :caixaId AND id = :id)")
                 .param("caixaId", caixaId).param("id", transacaoId).query(Boolean.class).single();

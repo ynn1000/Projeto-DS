@@ -22,7 +22,10 @@ public class TransacaoService {
     private final TransacaoRepository repository;
     private final CaixaRepository caixaRepository;
 
-    public TransacaoService(TransacaoRepository repository, CaixaRepository caixaRepository) {
+    private final ArquivosComprovante arquivos;
+
+    public TransacaoService(TransacaoRepository repository, CaixaRepository caixaRepository, ArquivosComprovante arquivos) {
+        this.arquivos = arquivos;
         this.repository = repository; this.caixaRepository = caixaRepository;
     }
 
@@ -123,7 +126,7 @@ public class TransacaoService {
         Integer caixaId = caixaId();
         if (!repository.transacaoExisteNoCaixa(caixaId, transacaoId)) throw naoEncontrado(transacaoId);
         validarComprovante(dto);
-        String arquivoRef = dto.arquivoRef().strip();
+        String arquivoRef = arquivos.salvar(dto.arquivo());
         String numero = dto.numeroNotaFiscal() == null || dto.numeroNotaFiscal().isBlank()
                 ? null : dto.numeroNotaFiscal().strip();
         return new ComprovanteResponseDTO(repository.inserirComprovante(transacaoId, dto.tipo(), arquivoRef,
@@ -152,14 +155,21 @@ public class TransacaoService {
         String numero = dto.numeroNotaFiscal() == null || dto.numeroNotaFiscal().isBlank()
                 ? null : dto.numeroNotaFiscal().strip();
         return new ComprovanteResponseDTO(repository.inserirComprovantePrestacao(prestacaoId, dto.tipo(),
-                dto.arquivoRef().strip(), numero, dto.valor(), dto.dataDocumento()));
+                arquivos.salvar(dto.arquivo()), numero, dto.valor(), dto.dataDocumento()));
+    }
+
+    @Transactional(readOnly = true)
+    public ArquivosComprovante.Download baixarComprovante(Integer id) {
+        validarId(id);
+        String referencia = repository.referenciaComprovante(caixaId(), id)
+                .orElseThrow(() -> erro(HttpStatus.NOT_FOUND, "Comprovante não encontrado."));
+        return arquivos.abrir(referencia);
     }
 
     private void validarComprovante(ComprovanteCreateDTO dto) {
-        if (dto == null || dto.tipo() == null || dto.arquivoRef() == null || dto.arquivoRef().isBlank()) {
-            throw erro(HttpStatus.BAD_REQUEST, "Informe o tipo e a referência do arquivo do comprovante.");
+        if (dto == null || dto.tipo() == null) {
+            throw erro(HttpStatus.BAD_REQUEST, "Informe o tipo do comprovante.");
         }
-        if (dto.arquivoRef().strip().length() > 4000) throw erro(HttpStatus.BAD_REQUEST, "A referência do arquivo deve ter até 4000 caracteres.");
         if (dto.valor() != null && (dto.valor().signum() <= 0 || dto.valor().compareTo(VALOR_MAXIMO) > 0
                 || dto.valor().stripTrailingZeros().scale() > 2)) {
             throw erro(HttpStatus.BAD_REQUEST, "O valor do comprovante deve ser positivo e ter no máximo duas casas decimais.");

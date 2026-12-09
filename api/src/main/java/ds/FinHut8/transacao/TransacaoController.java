@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
 
 @RestController
 @RequestMapping("/transacoes")
@@ -65,9 +69,9 @@ public class TransacaoController {
         return service.listarComprovantes(id);
     }
 
-    @PostMapping("/{id}/comprovantes")
+    @PostMapping(value = "/{id}/comprovantes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public ComprovanteResponseDTO adicionarComprovante(@PathVariable Integer id, @RequestBody ComprovanteCreateDTO dto) {
+    public ComprovanteResponseDTO adicionarComprovante(@PathVariable Integer id, @ModelAttribute ComprovanteCreateDTO dto) {
         return service.adicionarComprovante(id, dto);
     }
 
@@ -76,11 +80,22 @@ public class TransacaoController {
         return service.listarComprovantesPrestacao(prestacaoId);
     }
 
-    @PostMapping("/prestacoes/{prestacaoId}/comprovantes")
+    @PostMapping(value = "/prestacoes/{prestacaoId}/comprovantes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ComprovanteResponseDTO adicionarComprovantePrestacao(@PathVariable Integer prestacaoId,
-            @RequestBody ComprovanteCreateDTO dto) {
+            @ModelAttribute ComprovanteCreateDTO dto) {
         return service.adicionarComprovantePrestacao(prestacaoId, dto);
+    }
+
+    @GetMapping("/comprovantes/{id}/arquivo")
+    public ResponseEntity<FileSystemResource> baixarComprovante(@PathVariable Integer id) {
+        var arquivo = service.baixarComprovante(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header("Cache-Control", "private, no-store")
+                .header("Content-Disposition", ContentDisposition.attachment()
+                        .filename(arquivo.nome(), StandardCharsets.UTF_8).build().toString())
+                .body(arquivo.recurso());
     }
 
     @ExceptionHandler(ResponseStatusException.class)

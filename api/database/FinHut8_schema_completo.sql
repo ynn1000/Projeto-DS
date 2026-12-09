@@ -1,5 +1,13 @@
+-- Hut8 | Instalação inicial em um banco PostgreSQL vazio
+-- Execute uma única vez, com permissão para criar a extensão pgcrypto.
+-- As credenciais fornecidas são de teste.
+-- A API usa usuario.matricula para solicitações e transações.
+-- funcionario.usuario_id mantém o vínculo com usuario.id (UUID).
 BEGIN;
 
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 1. Estrutura atual, incluindo categorias até a v8, subverbas e índices de contratos
 CREATE TABLE public.empresa_junior (
     id integer GENERATED ALWAYS AS IDENTITY,
     nome varchar(50) NOT NULL
@@ -162,7 +170,7 @@ CREATE TABLE public.transacao (
         subverba_id IS NULL OR (tipo = 'DESPESA' AND categoria_id IS NOT NULL)
     ),
     CONSTRAINT ck_transacao_categoria_transacao CHECK (
-        categoria_transacao IN ('VENDA', 'EMPRESTIMO', 'ALIMENTOS', 'OUTROS')
+        categoria_transacao IN ('VENDA', 'EMPRESTIMO', 'ALIMENTOS', 'EQUIPAMENTO', 'EVENTOS', 'OUTROS')
     ),
     CONSTRAINT transacao_tipo_check CHECK (tipo IN ('RECEITA', 'DESPESA')),
     CONSTRAINT transacao_valor_check CHECK (valor > 0)
@@ -492,5 +500,160 @@ CREATE TRIGGER validar_total_subverbas
 BEFORE UPDATE OF valor_total ON public.orcamento_periodo
 FOR EACH ROW WHEN (OLD.valor_total IS DISTINCT FROM NEW.valor_total)
 EXECUTE FUNCTION public.validar_total_subverbas();
+
+-- 2. Cadastro de funcionários do modelo v3
+CREATE TABLE public.funcionario (
+    id integer NOT NULL,
+    empresa_junior_id integer NOT NULL,
+    squad_id integer,
+    nome character varying(50) NOT NULL,
+    email character varying(50) NOT NULL,
+    matricula character varying(8) NOT NULL,
+    curso character varying(25) NOT NULL,
+    semestre_ingresso character varying(5) NOT NULL,
+    papel character varying(20) NOT NULL,
+    diretoria character varying(10),
+    avaliacao text,
+    ativo boolean DEFAULT true NOT NULL,
+    CONSTRAINT ck_colaborador_tem_squad CHECK ((((papel)::text <> 'COLABORADOR'::text) OR (squad_id IS NOT NULL))),
+    CONSTRAINT funcionario_papel_check CHECK (((papel)::text = ANY ((ARRAY['DIRETOR'::character varying, 'COLABORADOR'::character varying])::text[])))
+);
+
+ALTER TABLE public.funcionario ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.funcionario_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+ALTER TABLE ONLY public.funcionario
+    ADD CONSTRAINT funcionario_email_key UNIQUE (email);
+
+ALTER TABLE ONLY public.funcionario
+    ADD CONSTRAINT funcionario_matricula_key UNIQUE (matricula);
+
+ALTER TABLE ONLY public.funcionario
+    ADD CONSTRAINT funcionario_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.funcionario
+    ADD CONSTRAINT funcionario_empresa_junior_id_fkey FOREIGN KEY (empresa_junior_id) REFERENCES public.empresa_junior(id);
+
+ALTER TABLE ONLY public.funcionario
+    ADD CONSTRAINT funcionario_squad_id_fkey FOREIGN KEY (squad_id) REFERENCES public.squad(id);
+
+CREATE INDEX idx_funcionario_squad ON public.funcionario USING btree (squad_id);
+
+-- 3. Dados iniciais
+INSERT INTO public.empresa_junior (nome)
+SELECT 'Hut8' WHERE NOT EXISTS (SELECT 1 FROM public.empresa_junior);
+
+INSERT INTO public.usuario(nome, email, senha_hash, role, curso, matricula, semestre_ingresso)
+VALUES('gabriel', 'gabriel@email.com', '$2a$10$OxLzB6imdzchejcNxYxm3eL8dkYtYdV/Tfy0AEUiuf3NswG4kVCtu', 'ADMIN', 'CCOMP', '20260001', '20261');
+
+INSERT INTO public.usuario (
+    nome,
+    email,
+    senha_hash,
+    role,
+    curso,
+    matricula,
+    semestre_ingresso
+)
+VALUES (
+    'gustavo',
+    'gustavo@email.com',
+    crypt('1234', gen_salt('bf', 10)),
+    'ADMIN',
+    'CCOMP',
+    '20260002',
+    '20261'
+);
+
+INSERT INTO public.categoria_orcamentaria (empresa_junior_id, nome)
+SELECT e.id, verba.nome
+FROM public.empresa_junior e
+CROSS JOIN (VALUES ('Eventos'), ('Escritório'), ('Servidores')) AS verba(nome)
+ON CONFLICT (empresa_junior_id, nome) DO NOTHING;
+
+INSERT INTO public.caixa (empresa_junior_id, nome, saldo_inicial, limite_despesas)
+VALUES (1, 'Caixa Geral', 1000.00, 500.00);
+
+INSERT INTO public.projeto (
+    empresa_junior_id,
+    nome,
+    descricao,
+    status
+)
+SELECT
+    e.id,
+    p.nome,
+    p.descricao,
+    'ATIVO'
+FROM public.empresa_junior e
+CROSS JOIN (
+    VALUES
+        ('Projeto Alfa', 'Desenvolvimento de sistema web'),
+        ('Projeto Beta', 'Desenvolvimento de landing page'),
+        ('Projeto Gama', 'Consultoria em tecnologia'),
+        ('Projeto Delta', 'Infraestrutura e hospedagem')
+) AS p(nome, descricao)
+WHERE e.nome = 'Hut8'
+AND NOT EXISTS (
+    SELECT 1
+    FROM public.projeto existente
+    WHERE existente.empresa_junior_id = e.id
+      AND existente.nome = p.nome
+);
+
+-- 4. Vínculo entre funcionários e usuários (v6)
+-- Liga funcionario a usuario - pode rodar mais de uma vez
+ALTER TABLE public.funcionario ADD COLUMN IF NOT EXISTS usuario_id uuid;
+
+ALTER TABLE public.funcionario
+    DROP CONSTRAINT IF EXISTS funcionario_usuario_id_key,
+    DROP CONSTRAINT IF EXISTS funcionario_usuario_id_fkey,
+    ADD CONSTRAINT funcionario_usuario_id_key UNIQUE (usuario_id),
+    ADD CONSTRAINT funcionario_usuario_id_fkey
+        FOREIGN KEY (usuario_id) REFERENCES public.usuario(id);
+
+-- Trigger: usuário novo -> liga ao funcionário de mesmo e-mail ou cria um
+CREATE OR REPLACE FUNCTION public.vincular_funcionario_ao_usuario() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE public.funcionario
+    SET usuario_id = NEW.id
+    WHERE id = (SELECT f.id FROM public.funcionario f
+                WHERE f.usuario_id IS NULL AND lower(f.email) = lower(NEW.email)
+                LIMIT 1);
+
+    IF NOT FOUND THEN
+        INSERT INTO public.funcionario
+            (empresa_junior_id, nome, email, matricula, curso, semestre_ingresso, papel, usuario_id)
+        VALUES
+            ((SELECT min(id) FROM public.empresa_junior),
+             NEW.nome, NEW.email, NEW.matricula, NEW.curso, NEW.semestre_ingresso, 'DIRETOR', NEW.id);
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS vincular_funcionario_ao_usuario ON public.usuario;
+CREATE TRIGGER vincular_funcionario_ao_usuario
+AFTER INSERT ON public.usuario
+FOR EACH ROW EXECUTE FUNCTION public.vincular_funcionario_ao_usuario();
+
+-- Funcionário para os usuários que já existiam sem vínculo
+UPDATE public.funcionario f SET usuario_id = u.id
+FROM public.usuario u
+WHERE f.usuario_id IS NULL AND lower(f.email) = lower(u.email);
+
+INSERT INTO public.funcionario
+    (empresa_junior_id, nome, email, matricula, curso, semestre_ingresso, papel, usuario_id)
+SELECT (SELECT min(id) FROM public.empresa_junior),
+       u.nome, u.email, u.matricula, u.curso, u.semestre_ingresso, 'DIRETOR', u.id
+FROM public.usuario u
+WHERE NOT EXISTS (SELECT 1 FROM public.funcionario f WHERE f.usuario_id = u.id);
 
 COMMIT;

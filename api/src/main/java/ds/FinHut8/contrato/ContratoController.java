@@ -15,6 +15,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/contratos")
@@ -62,15 +67,40 @@ public class ContratoController {
         service.cancelarPrestacao(id, prestacaoId);
     }
 
-    @PostMapping
-    public ResponseEntity<ContratoResponseDTO> criar(@RequestBody ContratoCreateDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
+    @GetMapping("/{id}/arquivo")
+    public ResponseEntity<FileSystemResource> baixarArquivo(@PathVariable Integer id) {
+        var arquivo = service.baixarArquivo(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header("Cache-Control", "private, no-store")
+                .header("Content-Disposition", ContentDisposition.attachment()
+                        .filename(arquivo.nome(), StandardCharsets.UTF_8).build().toString())
+                .body(arquivo.recurso());
     }
 
-    @PutMapping("/{id}")
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ContratoResponseDTO criarComArquivo(@RequestPart("contrato") ContratoCreateDTO dto,
+                                              @RequestPart("arquivo") MultipartFile arquivo) {
+        return service.criar(dto, arquivo);
+    }
+
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ContratoResponseDTO atualizarComArquivo(@PathVariable Integer id,
+                                                  @RequestPart("contrato") ContratoUpdateDTO dto,
+                                                  @RequestPart("arquivo") MultipartFile arquivo) {
+        return service.atualizar(id, dto, arquivo);
+    }
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ContratoResponseDTO> criar(@RequestBody ContratoCreateDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto, null));
+    }
+
+    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ContratoResponseDTO atualizar(@PathVariable Integer id,
                                          @RequestBody ContratoUpdateDTO dto) {
-        return service.atualizar(id, dto);
+        return service.atualizar(id, dto, null);
     }
 
     @PatchMapping("/{id}/status")

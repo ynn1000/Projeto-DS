@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
+import ds.FinHut8.transacao.ArquivosComprovante;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ContratoService {
@@ -22,7 +24,10 @@ public class ContratoService {
 
     private final ContratoRepository repository;
 
-    public ContratoService(ContratoRepository repository) {
+    private final ArquivosComprovante arquivos;
+
+    public ContratoService(ContratoRepository repository, ArquivosComprovante arquivos) {
+        this.arquivos = arquivos.paraContratos();
         this.repository = repository;
     }
 
@@ -123,8 +128,27 @@ public class ContratoService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public ArquivosComprovante.Download baixarArquivo(Integer id) {
+        String ref = buscarPorId(id).arquivoRef();
+        if (ref == null || !ref.startsWith("upload:")) {
+            throw erro(HttpStatus.NOT_FOUND, "Contrato sem arquivo anexado.");
+        }
+        return arquivos.abrir(ref);
+    }
+
+    private String resolverArquivo(MultipartFile arquivo, String referencia, String anterior) {
+        if (arquivo != null) return arquivos.salvar(arquivo);
+        // Uma referência interna só pode ser criada pelo servidor.
+        if (anterior != null && anterior.startsWith("upload:")) return anterior;
+        if (referencia != null && referencia.startsWith("upload:")) {
+            throw erro(HttpStatus.BAD_REQUEST, "Envie o arquivo pelo formulário.");
+        }
+        return referencia;
+    }
+
     @Transactional
-    public ContratoResponseDTO criar(ContratoCreateDTO dto) {
+    public ContratoResponseDTO criar(ContratoCreateDTO dto, MultipartFile arquivo) {
         DadosContrato dados = validarDados(dto == null ? null : dto.projetoId(),
                 dto == null ? null : dto.clienteNome(), dto == null ? null : dto.arquivoRef(),
                 dto == null ? null : dto.valorTotal(), dto == null ? null : dto.dataInicio(),
@@ -132,7 +156,8 @@ public class ContratoService {
 
         validarProjeto(dados.projetoId());
 
-        Contrato novo = new Contrato(null, dados.projetoId(), dados.clienteNome(), dados.arquivoRef(),
+        Contrato novo = new Contrato(null, dados.projetoId(), dados.clienteNome(),
+                resolverArquivo(arquivo, dados.arquivoRef(), null),
                 dados.valorTotal(), dados.dataInicio(), dados.dataFim(), StatusContrato.RASCUNHO);
         try {
             return new ContratoResponseDTO(repository.inserir(novo));
@@ -142,7 +167,7 @@ public class ContratoService {
     }
 
     @Transactional
-    public ContratoResponseDTO atualizar(Integer id, ContratoUpdateDTO dto) {
+    public ContratoResponseDTO atualizar(Integer id, ContratoUpdateDTO dto, MultipartFile arquivo) {
         validarId(id);
         Contrato atual = repository.buscarPorIdParaAtualizacao(id)
                 .orElseThrow(() -> naoEncontrado(id));
@@ -174,11 +199,13 @@ public class ContratoService {
         }
 
         Contrato atualizado = new Contrato(atual.id(), dados.projetoId(), dados.clienteNome(),
-                dados.arquivoRef(), dados.valorTotal(), dados.dataInicio(), dados.dataFim(), atual.status());
+                resolverArquivo(arquivo, dados.arquivoRef(), atual.arquivoRef()),
+                dados.valorTotal(), dados.dataInicio(), dados.dataFim(), atual.status());
         try {
             if (repository.atualizar(atualizado) == 0) {
                 throw naoEncontrado(id);
             }
+            if (arquivo != null) arquivos.removerAposCommit(atual.arquivoRef());
             return repository.buscarPorId(id)
                     .map(ContratoResponseDTO::new)
                     .orElseThrow(() -> naoEncontrado(id));
@@ -236,6 +263,7 @@ public class ContratoService {
             if (repository.excluir(id) == 0) {
                 throw naoEncontrado(id);
             }
+            arquivos.removerAposCommit(atual.arquivoRef());
         } catch (DataIntegrityViolationException e) {
             throw conflitoIntegridade("O contrato possui registros financeiros vinculados e não pode ser excluído.", e);
         }
