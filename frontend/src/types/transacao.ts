@@ -78,7 +78,7 @@ export interface Comprovante {
 
 export interface ComprovanteCreate {
     tipo: ComprovanteTipo;
-    arquivoRef: string;
+    arquivo: File;
     numeroNotaFiscal: string | null;
     valor: number | null;
     dataDocumento: string | null;

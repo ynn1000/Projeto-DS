@@ -12,6 +12,7 @@ export interface Contrato {
 }
 
 export interface ContratoPayload {
+    arquivo?: File | null;
     projetoId: number;
     clienteNome: string;
     arquivoRef: string | null;

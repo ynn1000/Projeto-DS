@@ -6,6 +6,7 @@ import { Metas } from './pages/metas';
 import { Equipe } from './pages/equipe'
 import { AppLayout } from './layouts/AppLayout/AppLayout';
 import { ContratoDetalhes, Contratos } from './pages/contratos';
+import { Documentos } from './pages/documentos';
 import { Orcamentos } from './pages/solicitar_orcamento/Orcamentos';
 import { OrcamentoDetalhes } from './pages/solicitar_orcamento/OrcamentoDetalhes';
 import { OrcamentosLayout } from './pages/solicitar_orcamento/OrcamentosLayout';
@@ -37,7 +38,7 @@ const router = createBrowserRouter([
                     { path: 'nova', element: <NovaTransacao /> },
                 ],
             },
-            { path: 'documentos', element: <EmDesenvolvimento titulo="Documentos" /> },
+            { path: 'documentos', element: <Documentos /> },
             { path: 'contratos', element: <Contratos /> },
             { path: 'contratos/:id', element: <ContratoDetalhes /> },
             {

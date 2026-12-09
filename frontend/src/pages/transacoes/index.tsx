@@ -1,3 +1,4 @@
+import { ArquivoComprovante, CampoComprovante } from '../../components/Comprovante';
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getApiError } from '../../services/api';
@@ -45,7 +46,7 @@ export function Transacoes() {
     const [carregandoComprovantes, setCarregandoComprovantes] = useState(false);
     const [erroComprovantes, setErroComprovantes] = useState('');
     const [tipoDocumento, setTipoDocumento] = useState<ComprovanteTipo>('COMPROVANTE_PAGAMENTO');
-    const [arquivoRef, setArquivoRef] = useState('');
+    const [arquivo, setArquivo] = useState<File | null>(null);
     const [numeroNotaFiscal, setNumeroNotaFiscal] = useState('');
     const [valorDocumento, setValorDocumento] = useState('');
     const [dataDocumento, setDataDocumento] = useState('');
@@ -101,6 +102,8 @@ export function Transacoes() {
     const saldoPeriodo = resumo ? Number(resumo.resultado) : null;
 
     async function alternarComprovantes(transacaoId: number) {
+        if (salvandoComprovante || carregandoComprovantes) return;
+        setArquivo(null); setNumeroNotaFiscal(''); setValorDocumento(''); setDataDocumento('');
         if (abertaId === transacaoId) { setAbertaId(null); return; }
         setAbertaId(transacaoId); setComprovantes([]); setComprovantesPrestacao([]); setErroComprovantes(''); setCarregandoComprovantes(true);
         const transacao = transacoes.find((item) => item.id === transacaoId);
@@ -117,24 +120,24 @@ export function Transacoes() {
 
     async function adicionarComprovante(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (abertaId == null || !arquivoRef.trim()) return;
+        if (abertaId == null || !arquivo || salvandoComprovante || carregandoComprovantes) return;
         const valor = valorDocumento.trim() ? Number(valorDocumento.replace(/\./g, '').replace(',', '.')) : null;
         if (valor !== null && (!Number.isFinite(valor) || valor <= 0)) { setErroComprovantes('Informe um valor válido para o documento.'); return; }
         const payload: ComprovanteCreate = {
-            tipo: tipoDocumento, arquivoRef: arquivoRef.trim(),
+            tipo: tipoDocumento, arquivo,
             numeroNotaFiscal: numeroNotaFiscal.trim() || null, valor, dataDocumento: dataDocumento || null,
         };
         setSalvandoComprovante(true); setErroComprovantes('');
         try {
             const transacaoAtual = transacoes.find((item) => item.id === abertaId);
             if (vinculoDocumento === 'PRESTACAO' && transacaoAtual?.prestacaoId) {
-                await transacaoService.adicionarComprovantePrestacao(transacaoAtual.prestacaoId, payload);
-                setComprovantesPrestacao(await transacaoService.listarComprovantesPrestacao(transacaoAtual.prestacaoId));
+                const salvo = await transacaoService.adicionarComprovantePrestacao(transacaoAtual.prestacaoId, payload);
+                setComprovantesPrestacao(lista => [salvo, ...lista]);
             } else {
-                await transacaoService.adicionarComprovante(abertaId, payload);
-                setComprovantes(await transacaoService.listarComprovantes(abertaId));
+                const salvo = await transacaoService.adicionarComprovante(abertaId, payload);
+                setComprovantes(lista => [salvo, ...lista]);
             }
-            setArquivoRef(''); setNumeroNotaFiscal(''); setValorDocumento(''); setDataDocumento('');
+            setArquivo(null); setNumeroNotaFiscal(''); setValorDocumento(''); setDataDocumento('');
         } catch (error) { setErroComprovantes(getApiError(error, 'Não foi possível adicionar o comprovante.')); }
         finally { setSalvandoComprovante(false); }
     }
@@ -175,22 +178,21 @@ export function Transacoes() {
                                             <td><span>{categoriaLabel[transacao.categoriaTransacao] ?? transacao.categoriaTransacao}</span>{transacao.tipo === 'DESPESA' && <small>{nomeCategoria(transacao.categoriaOrcamentariaId)}</small>}{transacao.subverbaId && <small>Subverba #{transacao.subverbaId}</small>}</td>
                                             <td>{dataBR(transacao.dataMovimento)}</td>
                                             <td className={`transaction-value ${transacao.tipo.toLowerCase()}`}>{transacao.tipo === 'RECEITA' ? '+ ' : '− '}{moeda.format(Number(transacao.valor))}</td>
-                                            <td><button type="button" className="transaction-link-button" onClick={() => void alternarComprovantes(transacao.id)}>{abertaId === transacao.id ? 'Fechar' : 'Ver / adicionar'}</button></td>
+                                            <td><button type="button" className="transaction-link-button" disabled={salvandoComprovante || carregandoComprovantes} onClick={() => void alternarComprovantes(transacao.id)}>{abertaId === transacao.id ? 'Fechar' : 'Ver / adicionar'}</button></td>
                                         </tr>
                                         {abertaId === transacao.id && <tr key={`comprovantes-${transacao.id}`}><td colSpan={6}>
                                             <section className="transaction-attachments">
                                                 <h3>Comprovantes da transação #{transacao.id}</h3>
-                                                {transacao.prestacaoId && <label className="transaction-field">Vincular comprovante a<select value={vinculoDocumento} onChange={(event) => setVinculoDocumento(event.target.value as 'TRANSACAO' | 'PRESTACAO')}><option value="TRANSACAO">Transação #{transacao.id}</option><option value="PRESTACAO">Prestação #{transacao.prestacaoId}</option></select></label>}
-                                                {carregandoComprovantes ? <p>Carregando comprovantes...</p> : erroComprovantes ? <p className="transactions-error">{erroComprovantes}</p> : (vinculoDocumento === 'PRESTACAO' ? comprovantesPrestacao : comprovantes).length === 0 ? <p>Nenhum comprovante cadastrado para este vínculo.</p> : <ul>{(vinculoDocumento === 'PRESTACAO' ? comprovantesPrestacao : comprovantes).map((item) => <li key={item.id}><span><strong>{tipoComprovanteLabel[item.tipo]}</strong>{item.numeroNotaFiscal ? ` · NF ${item.numeroNotaFiscal}` : ''}{item.dataDocumento ? ` · ${dataBR(item.dataDocumento)}` : ''}{item.valor != null ? ` · ${moeda.format(Number(item.valor))}` : ''}</span>{/^https?:\/\//i.test(item.arquivoRef) ? <a href={item.arquivoRef} target="_blank" rel="noreferrer">Abrir anexo</a> : <code>{item.arquivoRef}</code>}</li>)}</ul>}
+                                                {transacao.prestacaoId && <label className="transaction-field">Vincular comprovante a<select disabled={salvandoComprovante || carregandoComprovantes} value={vinculoDocumento} onChange={(event) => setVinculoDocumento(event.target.value as 'TRANSACAO' | 'PRESTACAO')}><option value="TRANSACAO">Transação #{transacao.id}</option><option value="PRESTACAO">Prestação #{transacao.prestacaoId}</option></select></label>}
+                                                {carregandoComprovantes ? <p>Carregando comprovantes...</p> : erroComprovantes ? <p className="transactions-error">{erroComprovantes}</p> : (vinculoDocumento === 'PRESTACAO' ? comprovantesPrestacao : comprovantes).length === 0 ? <p>Nenhum comprovante cadastrado para este vínculo.</p> : <ul>{(vinculoDocumento === 'PRESTACAO' ? comprovantesPrestacao : comprovantes).map((item) => <li key={item.id}><span><strong>{tipoComprovanteLabel[item.tipo]}</strong>{item.numeroNotaFiscal ? ` · NF ${item.numeroNotaFiscal}` : ''}{item.dataDocumento ? ` · ${dataBR(item.dataDocumento)}` : ''}{item.valor != null ? ` · ${moeda.format(Number(item.valor))}` : ''}</span><ArquivoComprovante id={item.id} referencia={item.arquivoRef} /></li>)}</ul>}
                                                 <form className="transaction-attachment-form" onSubmit={adicionarComprovante}>
                                                     <label>Tipo<select value={tipoDocumento} onChange={(event) => setTipoDocumento(event.target.value as ComprovanteTipo)}>{Object.entries(tipoComprovanteLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                                                    <label>Referência do arquivo (URL ou caminho)<input required maxLength={4000} value={arquivoRef} onChange={(event) => setArquivoRef(event.target.value)} placeholder="https://... ou caminho do arquivo" /></label>
                                                     <label>Nº nota fiscal<input maxLength={60} value={numeroNotaFiscal} onChange={(event) => setNumeroNotaFiscal(event.target.value)} /></label>
                                                     <label>Valor do documento<input inputMode="decimal" value={valorDocumento} onChange={(event) => setValorDocumento(event.target.value)} placeholder="Opcional" /></label>
                                                     <label>Data do documento<input type="date" value={dataDocumento} onChange={(event) => setDataDocumento(event.target.value)} /></label>
-                                                    <button type="submit" className="transactions-new-button" disabled={salvandoComprovante}>{salvandoComprovante ? 'Salvando...' : 'Adicionar referência'}</button>
+                                                    <CampoComprovante arquivo={arquivo} selecionar={setArquivo} desabilitado={salvandoComprovante || carregandoComprovantes} />
+                                                    <button type="submit" className="transactions-new-button" disabled={!arquivo || salvandoComprovante || carregandoComprovantes}>{salvandoComprovante ? 'Salvando...' : 'Salvar comprovante'}</button>
                                                 </form>
-                                                <p className="transaction-attachment-note">A API atual armazena a referência do arquivo, não o conteúdo binário. O arquivo deve estar previamente disponível no endereço ou caminho informado.</p>
                                             </section>
                                         </td></tr>}
                                     </Fragment>)}</tbody>

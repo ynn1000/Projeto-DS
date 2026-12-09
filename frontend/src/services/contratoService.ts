@@ -3,7 +3,19 @@ import type { Contrato, ContratoPayload, FiltrosContrato, PrestacaoContrato, Pre
 
 const RESOURCE = '/contratos';
 
+function envio({ arquivo, ...contrato }: ContratoPayload) {
+    if (!arquivo) return { data: contrato };
+    const data = new FormData();
+    data.append('contrato', new Blob([JSON.stringify(contrato)], { type: 'application/json' }));
+    data.append('arquivo', arquivo);
+    return { data, headers: { 'Content-Type': 'multipart/form-data' } };
+}
+
 export const contratoService = {
+    async baixarArquivo(id: number) {
+        const response = await api.get<Blob>(`${RESOURCE}/${id}/arquivo`, { responseType: 'blob' });
+        return response.data;
+    },
     async listar(filtros: FiltrosContrato = {}) {
         const params = Object.fromEntries(Object.entries(filtros).filter(([, value]) => value !== undefined && value !== ''));
         const response = await api.get<Contrato[]>(RESOURCE, { params });
@@ -14,11 +26,11 @@ export const contratoService = {
         return response.data;
     },
     async criar(payload: ContratoPayload) {
-        const response = await api.post<Contrato>(RESOURCE, payload);
+        const response = await api.request<Contrato>({ method: 'post', url: RESOURCE, ...envio(payload) });
         return response.data;
     },
     async atualizar(id: number, payload: ContratoPayload) {
-        const response = await api.put<Contrato>(`${RESOURCE}/${id}`, payload);
+        const response = await api.request<Contrato>({ method: 'put', url: `${RESOURCE}/${id}`, ...envio(payload) });
         return response.data;
     },
     async atualizarStatus(id: number, status: StatusContrato) {

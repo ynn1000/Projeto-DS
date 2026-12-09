@@ -1,0 +1,142 @@
+.documentos-pagina {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--hut8-paper);
+    color: var(--hut8-text);
+    font-family: Inter, Arial, sans-serif;
+}
+
+.documentos-cartao {
+    flex: 1;
+    margin: 24px 40px 56px;
+    padding: 20px;
+    border: 1px solid var(--hut8-line);
+    border-radius: 12px;
+    background: var(--hut8-card);
+}
+
+.documentos-cartao h2 {
+    margin: 0;
+    color: var(--hut8-ink);
+    font-size: 18px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.documentos-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0 28px;
+}
+
+.documentos-cartao button {
+    min-height: 39px;
+    min-width: 105px;
+    padding: 0 14px;
+    border: 1px solid var(--hut8-line);
+    border-radius: 8px;
+    background: var(--hut8-card);
+    color: var(--hut8-ink);
+    font-size: 13px;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+}
+
+.documentos-filtros button:nth-child(2) { min-width: 132px; }
+.documentos-filtros button:hover { background: var(--hut8-paper); }
+.documentos-filtros button[aria-pressed="true"],
+.documentos-erro button {
+    border-color: transparent;
+    background: var(--hut8-accent);
+}
+
+.documentos-erro button:hover { background: var(--hut8-accent-hover); }
+.documentos-cartao :focus-visible {
+    outline: 2px solid var(--hut8-ink);
+    outline-offset: 2px;
+}
+
+.documentos-rolagem { overflow-x: auto; }
+.documentos-tabela {
+    width: 100%;
+    min-width: 688px;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: left;
+}
+
+.documentos-tabela th {
+    height: 40px;
+    padding: 0 14px;
+    background: color-mix(in srgb, var(--hut8-paper) 85%, var(--hut8-card));
+    color: color-mix(in srgb, var(--hut8-text) 45%, var(--hut8-text-muted));
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.documentos-tabela th:first-child { width: 38%; border-radius: 7px 0 0 7px; }
+.documentos-tabela th:nth-child(2) { width: 27%; }
+.documentos-tabela th:nth-child(3) { width: 17%; }
+.documentos-tabela th:last-child { width: 18%; border-radius: 0 7px 7px 0; }
+
+.documentos-tabela td { height: 56px; padding: 8px 14px; vertical-align: middle; }
+.documentos-tabela tbody tr:first-child td { border-top: 6px solid transparent; height: 62px; }
+.documentos-tabela td:nth-child(n+3) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.documentos-tabela td:nth-child(3) { font-weight: 600; }
+.documentos-nome, .documentos-projeto, .documentos-secundario {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.documentos-nome { font-weight: 550; }
+span.documentos-nome,
+a.documentos-nome:focus,
+.documentos-vinculo:focus span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.documentos-vinculo { display: block; text-decoration: none; }
+.documentos-tabela a.documentos-nome,
+.documentos-tabela summary {
+    text-decoration: underline;
+    text-decoration-color: var(--hut8-line);
+    text-underline-offset: 3px;
+}
+
+.documentos-tabela a:hover, .documentos-tabela summary:hover { text-decoration: underline; }
+.documentos-secundario {
+    margin-top: 3px;
+    color: color-mix(in srgb, var(--hut8-text-muted) 80%, var(--hut8-text));
+    font-size: 12px;
+}
+
+.documentos-tabela details { overflow: visible; white-space: normal; }
+.documentos-tabela summary { display: block; width: fit-content; cursor: pointer; }
+.documentos-tabela summary::-webkit-details-marker { display: none; }
+.documentos-caminho { display: block; margin-top: 6px; overflow-wrap: anywhere; user-select: all; }
+.documentos-estado { margin: 0; padding: 24px 14px; font-size: 14px; }
+.documentos-erro { color: var(--hut8-danger); overflow-wrap: anywhere; }
+.documentos-erro button { display: block; margin-top: 16px; }
+.documentos-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 1150px) {
+    .documentos-tabela th, .documentos-tabela td { padding-inline: 9px; }
+}
+
+@media (max-width: 900px) {
+    .documentos-cartao { margin: 24px; }
+}
+
+@media (max-width: 760px) {
+    .documentos-pagina { min-height: auto; }
+    .documentos-cartao { min-height: 360px; margin: 16px; padding: 16px; }
+    .documentos-filtros { margin: 16px 0 20px; }
+    .documentos-filtros button, .documentos-filtros button:nth-child(2) { min-width: auto; padding: 0 12px; }
+}

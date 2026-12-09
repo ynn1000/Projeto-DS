@@ -1,0 +1,12 @@
+.campo-comprovante { display: grid; gap: 6px; min-width: 0; color: #555; font-size: 14px; font-weight: 600; }
+.seletor-comprovante { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; padding: 5px 8px; background: white; border: 1px solid #d8d8d8; border-radius: 7px; }
+.seletor-comprovante input[hidden] { display: none; }
+.seletor-comprovante button { padding: 7px 10px; border: 1px solid #d5d5d5; border-radius: 6px; background: #f6f6f6; font: inherit; font-size: 13px; color: #303030; cursor: pointer; }
+.seletor-comprovante button:hover:not(:disabled) { background: #eff7d9; border-color: #99bf39; }
+.seletor-comprovante span { flex: 1 1 115px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 400; }
+.campo-comprovante small, .download-comprovante small { font-size: 12px; font-weight: 400; color: #666; }
+.download-comprovante { display: grid; min-width: 0; }
+.download-comprovante button { padding: 0; border: none; background: transparent; color: #426c00; text-align: left; font: inherit; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; white-space: normal; }
+.download-comprovante button:hover { text-decoration: underline; }
+.campo-comprovante [role="alert"], .download-comprovante [role="alert"] { color: #a02020; }
+.transaction-attachment-form .campo-comprovante { grid-column: 1 / -1; font-size: 12px; }

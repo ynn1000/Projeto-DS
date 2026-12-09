@@ -1,3 +1,4 @@
+import { ArquivoComprovante, CampoComprovante } from '../../components/Comprovante';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { contratoService } from '../../services/contratoService';
@@ -170,7 +171,7 @@ interface FormProps {
 function ContratoForm({ contrato, salvando, erro, onClose, onSave }: FormProps) {
     const [projetoId, setProjetoId] = useState(String(contrato?.projetoId ?? ''));
     const [clienteNome, setClienteNome] = useState(contrato?.clienteNome ?? '');
-    const [arquivoRef, setArquivoRef] = useState(contrato?.arquivoRef ?? '');
+    const [arquivo, setArquivo] = useState<File | null>(null);
     const [valorTotal, setValorTotal] = useState(contrato ? contrato.valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
     const [dataInicio, setDataInicio] = useState(contrato?.dataInicio ?? '');
     const [dataFim, setDataFim] = useState(contrato?.dataFim ?? '');
@@ -186,7 +187,7 @@ function ContratoForm({ contrato, salvando, erro, onClose, onSave }: FormProps) 
         if (!dataInicio || !dataFim) return setValidacao('Informe as datas de início e fim.');
         if (dataFim < dataInicio) return setValidacao('A data de fim não pode ser anterior à data de início.');
         setValidacao('');
-        onSave({ projetoId: projeto, clienteNome: clienteNome.trim(), arquivoRef: arquivoRef.trim() || null, valorTotal: valor, dataInicio, dataFim });
+        onSave({ projetoId: projeto, clienteNome: clienteNome.trim(), arquivo, arquivoRef: contrato?.arquivoRef ?? null, valorTotal: valor, dataInicio, dataFim });
     }
 
     return <div className="contract-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -195,12 +196,17 @@ function ContratoForm({ contrato, salvando, erro, onClose, onSave }: FormProps) 
             <form onSubmit={submit}>
                 <label>ID do projeto<input type="number" min="1" step="1" required value={projetoId} onChange={(e) => setProjetoId(e.target.value)} /></label>
                 <label>Nome do cliente<input type="text" maxLength={35} required value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} /></label>
-                <label>Referência do arquivo (opcional)<input type="text" value={arquivoRef} onChange={(e) => setArquivoRef(e.target.value)} /></label>
                 <label>Valor total (R$)<input inputMode="decimal" placeholder="0,00" required value={valorTotal} onChange={(e) => setValorTotal(aplicarMascaraMoeda(e.target.value))} /></label>
                 <div className="contract-form-dates">
                     <label>Data de início<input type="date" required value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} /></label>
                     <label>Data de fim<input type="date" min={dataInicio || undefined} required value={dataFim} onChange={(e) => setDataFim(e.target.value)} /></label>
                 </div>
+                <CampoComprovante titulo="Arquivo do contrato (opcional)" arquivo={arquivo}
+                    selecionar={setArquivo} desabilitado={salvando} />
+                {contrato?.arquivoRef && <div className="contract-file-reference">
+                    <ArquivoComprovante id={contrato.id} referencia={contrato.arquivoRef} download={contratoService.baixarArquivo} />
+                    <small>{arquivo ? 'O novo arquivo substituirá o atual ao salvar.' : 'Sem novo arquivo, o atual será mantido.'}</small>
+                </div>}
                 {(validacao || erro) && <p className="contracts-feedback contracts-feedback-error" role="alert">{validacao || erro}</p>}
                 <footer><button type="button" className="contract-cancel-button" onClick={onClose} disabled={salvando}>Cancelar</button><button type="submit" className="contracts-new-button" disabled={salvando}>{salvando ? 'Salvando...' : contrato ? 'Salvar alterações' : 'Cadastrar contrato'}</button></footer>
             </form>
@@ -231,7 +237,7 @@ export function ContratoDetalhes() {
     const [erroComprovantes, setErroComprovantes] = useState<Record<number, string>>({});
     const [formComprovante, setFormComprovante] = useState<number | null>(null);
     const [comprovanteTipo, setComprovanteTipo] = useState<ComprovanteTipo>('RECIBO');
-    const [comprovanteArquivo, setComprovanteArquivo] = useState('');
+    const [comprovanteArquivo, setComprovanteArquivo] = useState<File | null>(null);
     const [comprovanteNumero, setComprovanteNumero] = useState('');
     const [comprovanteValor, setComprovanteValor] = useState('');
     const [comprovanteData, setComprovanteData] = useState('');
@@ -329,22 +335,21 @@ export function ContratoDetalhes() {
 
     async function salvarComprovante(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (formComprovante === null || salvandoComprovante) return;
+        if (formComprovante === null || !comprovanteArquivo || salvandoComprovante) return;
         const valor = comprovanteValor.trim() ? Number(comprovanteValor.replace(/\./g, '').replace(',', '.')) : null;
         if (valor !== null && (!Number.isFinite(valor) || valor <= 0)) {
             setErroComprovantes((atual) => ({ ...atual, [formComprovante]: 'Informe um valor válido para o documento.' })); return;
         }
         const payload: ComprovanteCreate = {
-            tipo: comprovanteTipo, arquivoRef: comprovanteArquivo.trim(),
+            tipo: comprovanteTipo, arquivo: comprovanteArquivo,
             numeroNotaFiscal: comprovanteNumero.trim() || null, valor, dataDocumento: comprovanteData || null,
         };
         setSalvandoComprovante(true);
         try {
-            await transacaoService.adicionarComprovantePrestacao(formComprovante, payload);
-            const lista = await transacaoService.listarComprovantesPrestacao(formComprovante);
-            setComprovantes((atual) => ({ ...atual, [formComprovante]: lista }));
+            const salvo = await transacaoService.adicionarComprovantePrestacao(formComprovante, payload);
+            setComprovantes(atual => ({ ...atual, [formComprovante]: [salvo, ...(atual[formComprovante] ?? [])] }));
             setErroComprovantes((atual) => ({ ...atual, [formComprovante]: '' }));
-            setFormComprovante(null); setComprovanteArquivo(''); setComprovanteNumero(''); setComprovanteValor(''); setComprovanteData('');
+            setFormComprovante(null); setComprovanteArquivo(null); setComprovanteNumero(''); setComprovanteValor(''); setComprovanteData('');
             await carregarPrestacoes();
         } catch (error) {
             setErroComprovantes((atual) => ({ ...atual, [formComprovante]: mensagemErro(error) }));
@@ -371,7 +376,9 @@ export function ContratoDetalhes() {
                         <div><span>Início</span><strong>{dataBR(contrato.dataInicio)}</strong></div>
                         <div><span>Fim</span><strong>{dataBR(contrato.dataFim)}</strong></div>
                     </div>
-                    {contrato.arquivoRef && <p className="contract-file-reference">Referência: {contrato.arquivoRef}</p>}
+                    {contrato.arquivoRef && <div className="contract-file-reference">
+                        <ArquivoComprovante id={contrato.id} referencia={contrato.arquivoRef} download={contratoService.baixarArquivo} />
+                    </div>}
                     <div className="contract-status-actions">
                         {contrato.status === 'RASCUNHO' && <button type="button" disabled={operando} onClick={() => void alterarStatus('ATIVO')}>Ativar contrato</button>}
                         {contrato.status === 'ATIVO' && <><button type="button" disabled={operando} onClick={() => void alterarStatus('ENCERRADO')}>Encerrar contrato</button><button type="button" disabled={operando} onClick={() => void alterarStatus('RESCINDIDO')}>Rescindir contrato</button></>}
@@ -399,7 +406,7 @@ export function ContratoDetalhes() {
                                     <td><span className={`installment-status installment-${prestacao.status.toLowerCase()}`}>{prestacao.status === 'PAGA' ? 'Paga' : prestacao.status === 'PENDENTE' ? 'Pendente' : 'Cancelada'}</span></td>
                                     <td>{prestacao.quantidadeComprovantes}</td>
                                     <td><div className="installment-actions">
-                                        <button type="button" onClick={() => void alternarComprovantes(prestacao.id)}>Comprovantes</button>
+                                        <button type="button" disabled={salvandoComprovante} onClick={() => void alternarComprovantes(prestacao.id)}>Comprovantes</button>
                                         {prestacao.status === 'PENDENTE' && contrato.status === 'ATIVO' && prestacao.transacaoId === null && prestacao.quantidadeComprovantes === 0 && <button type="button" disabled={prestacaoOperando} onClick={() => abrirPrestacao(prestacao)}>Editar</button>}
                                         {prestacao.status === 'PENDENTE' && contrato.status === 'ATIVO' && prestacao.transacaoId === null && prestacao.quantidadeComprovantes === 0 && <button type="button" disabled={prestacaoOperando} onClick={() => void cancelarPrestacao(prestacao)}>Cancelar</button>}
                                         {prestacao.status === 'PENDENTE' && <Link to={`/app/transacoes/nova?prestacaoId=${prestacao.id}`}>Registrar recebimento</Link>}
@@ -413,7 +420,7 @@ export function ContratoDetalhes() {
                                 {erroComprovantes[prestacaoExpandida] && <p className="contracts-feedback contracts-feedback-error">{erroComprovantes[prestacaoExpandida]}</p>}
                                 {(comprovantes[prestacaoExpandida] ?? []).length === 0 ? <p>Nenhum comprovante cadastrado.</p> : <ul>{comprovantes[prestacaoExpandida].map((doc) => <li key={doc.id}>
                                     <span>{doc.tipo.replaceAll('_', ' ')}{doc.numeroNotaFiscal ? ` • ${doc.numeroNotaFiscal}` : ''}{doc.valor ? ` • ${moeda.format(Number(doc.valor))}` : ''}</span>
-                                    {/^(https?:\/\/)/i.test(doc.arquivoRef) ? <a href={doc.arquivoRef} target="_blank" rel="noreferrer">Abrir documento</a> : <span>{doc.arquivoRef}</span>}
+                                    <ArquivoComprovante id={doc.id} referencia={doc.arquivoRef} />
                                 </li>)}</ul>}
                                 {formComprovante === prestacaoExpandida ? <form className="installment-proof-form" onSubmit={salvarComprovante}>
                                     <h4>Adicionar comprovante</h4>
@@ -423,9 +430,9 @@ export function ContratoDetalhes() {
                                         <label>Valor (opcional)<input inputMode="decimal" placeholder="0,00" value={comprovanteValor} onChange={(e) => setComprovanteValor(e.target.value)} /></label>
                                         <label>Data do documento<input type="date" value={comprovanteData} onChange={(e) => setComprovanteData(e.target.value)} /></label>
                                     </div>
-                                    <label>Referência/URL do arquivo<input required maxLength={4000} value={comprovanteArquivo} onChange={(e) => setComprovanteArquivo(e.target.value)} placeholder="https://... ou caminho do arquivo" /></label>
-                                    <div className="installment-actions"><button type="submit" disabled={salvandoComprovante || !comprovanteArquivo.trim()}>{salvandoComprovante ? 'Salvando...' : 'Salvar comprovante'}</button><button type="button" disabled={salvandoComprovante} onClick={() => setFormComprovante(null)}>Cancelar</button></div>
-                                </form> : <button type="button" className="installment-add-proof" onClick={() => { setFormComprovante(prestacaoExpandida); setErroComprovantes((atual) => ({ ...atual, [prestacaoExpandida]: '' })); }}>+ Adicionar comprovante</button>}
+                                    <CampoComprovante arquivo={comprovanteArquivo} selecionar={setComprovanteArquivo} desabilitado={salvandoComprovante} />
+                                    <div className="installment-actions"><button type="submit" disabled={salvandoComprovante || !comprovanteArquivo}>{salvandoComprovante ? 'Salvando...' : 'Salvar comprovante'}</button><button type="button" disabled={salvandoComprovante} onClick={() => setFormComprovante(null)}>Cancelar</button></div>
+                                </form> : <button type="button" className="installment-add-proof" onClick={() => { setComprovanteArquivo(null); setComprovanteNumero(''); setComprovanteValor(''); setComprovanteData(''); setFormComprovante(prestacaoExpandida); setErroComprovantes((atual) => ({ ...atual, [prestacaoExpandida]: '' })); }}>+ Adicionar comprovante</button>}
                             </>}
                         </section>}
                     </>}

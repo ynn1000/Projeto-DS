@@ -1,3 +1,4 @@
+import { CampoComprovante } from '../../components/Comprovante';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AvisoLimiteOrcamentario } from '../../components/AvisoLimiteOrcamentario/AvisoLimiteOrcamentario';
@@ -38,7 +39,7 @@ export function NovaTransacao() {
     const [subverbaId, setSubverbaId] = useState('');
     const [projetoId, setProjetoId] = useState('');
     const [prestacaoId, setPrestacaoId] = useState(prestacaoInicial);
-    const [arquivoRef, setArquivoRef] = useState('');
+    const [arquivo, setArquivo] = useState<File | null>(null);
     const [tipoComprovante, setTipoComprovante] = useState<ComprovanteTipo>('COMPROVANTE_PAGAMENTO');
     const [categorias, setCategorias] = useState<CategoriaOrcamentaria[]>([]);
     const [periodos, setPeriodos] = useState<PeriodoOrcamento[]>([]);
@@ -140,11 +141,11 @@ export function NovaTransacao() {
         setSalvando(true);
         transacaoService.criar(payload)
             .then(async (criada) => {
-                if (arquivoRef.trim()) {
+                if (arquivo) {
                     try {
                         await transacaoService.adicionarComprovante(criada.id, {
                             tipo: tipoComprovante,
-                            arquivoRef: arquivoRef.trim(),
+                            arquivo,
                             numeroNotaFiscal: null,
                             valor: null,
                             dataDocumento: null,
@@ -159,7 +160,7 @@ export function NovaTransacao() {
                 }
                 navigate('/app/transacoes', {
                     replace: true,
-                    state: { feedback: arquivoRef.trim() ? 'Transação e referência do comprovante registradas.' : 'Transação registrada com sucesso.' },
+                    state: { feedback: arquivo ? 'Transação registrada com comprovante.' : 'Transação registrada com sucesso.' },
                 });
             })
             .catch((error: unknown) => setErro(getApiError(error, 'Não foi possível registrar a transação.')))
@@ -241,10 +242,7 @@ export function NovaTransacao() {
                                     <option value="OUTRO">Outro</option>
                                 </select>
                             </label>
-                            <label className="transaction-field">Referência do arquivo
-                                <input type="text" maxLength={4000} value={arquivoRef} onChange={(event) => setArquivoRef(event.target.value)} placeholder="URL ou caminho do arquivo (opcional)" />
-                            </label>
-                            <small className="transaction-field-hint">A API armazena apenas a referência informada; não realiza upload de arquivos.</small>
+                            <CampoComprovante arquivo={arquivo} selecionar={setArquivo} desabilitado={salvando} />
                         </section>
                         {erroOpcoes && <p className="transactions-feedback transactions-error" role="alert">{erroOpcoes}</p>}
                         {validacao && <p className="transactions-feedback transactions-error" role="alert">{validacao}</p>}
