@@ -1,0 +1,111 @@
+.meu-painel-conteudo {
+    display: grid;
+    gap: 24px;
+    padding: 32px 48px 48px;
+}
+
+.meu-painel-cartao {
+    margin: 0;
+    padding: 24px;
+    border: 1px solid var(--hut8-line);
+    border-radius: 12px;
+    background: var(--hut8-card);
+}
+
+.meu-painel-cartao h2 {
+    margin: 0;
+    color: var(--hut8-ink);
+    font-size: 1.2rem;
+}
+
+.meu-painel-cartao p {
+    margin: 12px 0 0;
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+.meu-painel-boas-vindas {
+    padding: 28px;
+}
+
+.meu-painel-boas-vindas h2 {
+    font-size: 1.5rem;
+}
+
+.meu-painel-indicadores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.meu-painel-indicador h2 {
+    font-size: .95rem;
+    font-weight: 500;
+}
+
+.meu-painel-indicador .meu-painel-numero {
+    margin-top: 14px;
+    color: var(--hut8-ink);
+    font-size: 2.25rem;
+    line-height: 1.15;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.meu-painel-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.meu-painel-acao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--hut8-line);
+    border-radius: 8px;
+    background: var(--hut8-card);
+    color: var(--hut8-ink);
+    font-weight: 650;
+    font-size: .875rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.meu-painel-acao:hover {
+    background: var(--hut8-paper);
+}
+
+.meu-painel-acao-principal {
+    border-color: var(--hut8-accent);
+    background: var(--hut8-accent);
+}
+
+.meu-painel-acao-principal:hover {
+    border-color: var(--hut8-accent-hover);
+    background: var(--hut8-accent-hover);
+}
+
+.meu-painel-acao:focus-visible {
+    outline: 2px solid var(--hut8-ink);
+    outline-offset: 2px;
+}
+
+.meu-painel-erro p {
+    margin: 0 0 12px;
+    color: var(--hut8-danger);
+}
+
+@media (max-width: 900px) {
+    .meu-painel-conteudo { padding-inline: 24px; }
+}
+
+@media (max-width: 600px) {
+    .meu-painel-conteudo { gap: 16px; padding: 16px; }
+    .meu-painel-indicadores { grid-template-columns: 1fr; }
+    .meu-painel-cartao { padding: 18px; }
+    .meu-painel-acoes { flex-direction: column; }
+}

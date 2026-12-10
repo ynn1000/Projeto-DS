@@ -34,8 +34,8 @@ export const transacaoService = {
         const response = await api.post<Transacao>('/transacoes', payload);
         return response.data;
     },
-    async listarProjetosAtivos(): Promise<ProjetoOpcao[]> {
-        const response = await api.get<ProjetoOpcao[]>('/transacoes/opcoes/projetos');
+    async listarProjetosAtivos(signal?: AbortSignal): Promise<ProjetoOpcao[]> {
+        const response = await api.get<ProjetoOpcao[]>('/transacoes/opcoes/projetos', { signal });
         return response.data;
     },
     async listarPrestacoesPendentes(): Promise<PrestacaoOpcao[]> {

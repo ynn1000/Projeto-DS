@@ -5,7 +5,7 @@ import { contratoService } from '../../services/contratoService';
 import { getApiError } from '../../services/api';
 import type { Contrato, ContratoPayload, PrestacaoContrato, PrestacaoPayload, StatusContrato } from '../../types/contrato';
 import { transacaoService } from '../../services/transacaoService';
-import type { Comprovante, ComprovanteCreate, ComprovanteTipo } from '../../types/transacao';
+import type { Comprovante, ComprovanteCreate, ComprovanteTipo, ProjetoOpcao } from '../../types/transacao';
 import './contratos.css';
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -170,6 +170,8 @@ interface FormProps {
 
 function ContratoForm({ contrato, salvando, erro, onClose, onSave }: FormProps) {
     const [projetoId, setProjetoId] = useState(String(contrato?.projetoId ?? ''));
+    const [projetos, setProjetos] = useState<ProjetoOpcao[] | null>(null);
+    const [erroProjetos, setErroProjetos] = useState('');
     const [clienteNome, setClienteNome] = useState(contrato?.clienteNome ?? '');
     const [arquivo, setArquivo] = useState<File | null>(null);
     const [valorTotal, setValorTotal] = useState(contrato ? contrato.valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
@@ -177,11 +179,30 @@ function ContratoForm({ contrato, salvando, erro, onClose, onSave }: FormProps) 
     const [dataFim, setDataFim] = useState(contrato?.dataFim ?? '');
     const [validacao, setValidacao] = useState('');
 
+    useEffect(() => {
+        const controller = new AbortController();
+        void transacaoService.listarProjetosAtivos(controller.signal)
+            .then(setProjetos)
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) {
+                    setErroProjetos(getApiError(error, 'Não foi possível carregar os projetos.'));
+                }
+            });
+
+        return () => controller.abort();
+    }, []);
+
+    const projetoAtualId = contrato?.projetoId;
+    const projetoAtualForaDaLista = projetoAtualId !== undefined && !projetos?.some(({ id }) => id === projetoAtualId);
+    const semProjetosDisponiveis = !projetos?.length;
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const projeto = Number(projetoId);
         const valor = Number(valorTotal.trim().replace(/\./g, '').replace(',', '.'));
-        if (!Number.isInteger(projeto) || projeto <= 0) return setValidacao('Informe um ID de projeto positivo.');
+        if (projeto !== projetoAtualId && !projetos?.some(({ id }) => id === projeto)) {
+            return setValidacao('Selecione um projeto cadastrado.');
+        }
         if (!clienteNome.trim() || clienteNome.trim().length > 35) return setValidacao('Informe o nome do cliente (máximo de 35 caracteres).');
         if (!Number.isFinite(valor) || valor <= 0 || valor > 9999999.99 || !/^\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?$|^\d+(?:,\d{1,2})?$/.test(valorTotal.trim())) return setValidacao('Informe um valor válido, maior que zero e com até duas casas decimais.');
         if (!dataInicio || !dataFim) return setValidacao('Informe as datas de início e fim.');
@@ -194,7 +215,17 @@ function ContratoForm({ contrato, salvando, erro, onClose, onSave }: FormProps) 
         <section className="contract-modal" role="dialog" aria-modal="true" aria-labelledby="contract-form-title">
             <header><h2 id="contract-form-title">{contrato ? 'Editar contrato' : 'Novo contrato'}</h2><button type="button" onClick={onClose} aria-label="Fechar">×</button></header>
             <form onSubmit={submit}>
-                <label>ID do projeto<input type="number" min="1" step="1" required value={projetoId} onChange={(e) => setProjetoId(e.target.value)} /></label>
+                <label>Projeto
+                    <select required disabled={semProjetosDisponiveis || salvando} value={projetoId} onChange={(e) => setProjetoId(e.target.value)}>
+                        {!contrato && <option value="" disabled>
+                            {erroProjetos ? 'Projetos indisponíveis' : projetos === null ? 'Carregando projetos…' :
+                                projetos.length === 0 ? 'Nenhum projeto ativo disponível' : 'Selecione o projeto'}
+                        </option>}
+                        {projetoAtualForaDaLista && <option value={projetoAtualId}>Projeto atual (#{projetoAtualId})</option>}
+                        {projetos?.map(({ id, nome }) => <option key={id} value={id}>{nome}</option>)}
+                    </select>
+                </label>
+                {erroProjetos && <p className="contracts-feedback contracts-feedback-error" role="alert">{erroProjetos}</p>}
                 <label>Nome do cliente<input type="text" maxLength={35} required value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} /></label>
                 <label>Valor total (R$)<input inputMode="decimal" placeholder="0,00" required value={valorTotal} onChange={(e) => setValorTotal(aplicarMascaraMoeda(e.target.value))} /></label>
                 <div className="contract-form-dates">
@@ -208,7 +239,7 @@ function ContratoForm({ contrato, salvando, erro, onClose, onSave }: FormProps) 
                     <small>{arquivo ? 'O novo arquivo substituirá o atual ao salvar.' : 'Sem novo arquivo, o atual será mantido.'}</small>
                 </div>}
                 {(validacao || erro) && <p className="contracts-feedback contracts-feedback-error" role="alert">{validacao || erro}</p>}
-                <footer><button type="button" className="contract-cancel-button" onClick={onClose} disabled={salvando}>Cancelar</button><button type="submit" className="contracts-new-button" disabled={salvando}>{salvando ? 'Salvando...' : contrato ? 'Salvar alterações' : 'Cadastrar contrato'}</button></footer>
+                <footer><button type="button" className="contract-cancel-button" onClick={onClose} disabled={salvando}>Cancelar</button><button type="submit" className="contracts-new-button" disabled={salvando || (!contrato && semProjetosDisponiveis)}>{salvando ? 'Salvando...' : contrato ? 'Salvar alterações' : 'Cadastrar contrato'}</button></footer>
             </form>
         </section>
     </div>;

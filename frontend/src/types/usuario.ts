@@ -1,6 +1,11 @@
 export type RoleUsuario = 'ADMIN' | 'USER';
 export type Curso = 'CCOMP' | 'ENGCOMP' | 'DESIGN' | 'OUTRO';
 
+export interface PerfilUsuario {
+    nome: string;
+    role: RoleUsuario;
+}
+
 export interface Usuario {
     id: string;
     nome: string;

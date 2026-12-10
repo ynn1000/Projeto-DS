@@ -1,7 +1,11 @@
 import api from './api';
-import type { Usuario, UsuarioPayload, UsuarioUpdatePayload } from '../types/usuario';
+import type { PerfilUsuario, Usuario, UsuarioPayload, UsuarioUpdatePayload } from '../types/usuario';
 
 export const usuarioService = {
+    async consultarMeuPerfil(): Promise<PerfilUsuario> {
+        const { data } = await api.get<PerfilUsuario>('/usuarios/me');
+        return data;
+    },
     async listar(): Promise<Usuario[]> {
         const { data } = await api.get<Usuario[]>('/usuarios');
         return data;

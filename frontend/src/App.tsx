@@ -3,13 +3,13 @@ import { Login } from './pages/login';
 import { Dashboard } from './pages/dashboard';
 import { Distribuicao } from './pages/distribuicao';
 import { Metas } from './pages/metas';
+import { MeuPainel } from './pages/meu_painel';
 import { Equipe } from './pages/equipe'
-import { AppLayout } from './layouts/AppLayout/AppLayout';
+import { AppLayout, InicioApp } from './layouts/AppLayout/AppLayout';
 import { ContratoDetalhes, Contratos } from './pages/contratos';
 import { Documentos } from './pages/documentos';
 import { Orcamentos } from './pages/solicitar_orcamento/Orcamentos';
 import { OrcamentoDetalhes } from './pages/solicitar_orcamento/OrcamentoDetalhes';
-import { OrcamentosLayout } from './pages/solicitar_orcamento/OrcamentosLayout';
 import { SolicitarOrcamento } from './pages/solicitar_orcamento';
 import { NovaTransacao, Transacoes } from './pages/transacoes'
 
@@ -29,8 +29,9 @@ const router = createBrowserRouter([
         path: '/app',
         element: <AppLayout />,
         children: [
-            { index: true, element: <Navigate to="/app/geral" replace /> },
+            { index: true, element: <InicioApp /> },
             { path: 'geral', element: <Dashboard /> },
+            { path: 'meu-painel', element: <MeuPainel /> },
             {
                 path: 'transacoes',
                 children: [
@@ -43,7 +44,6 @@ const router = createBrowserRouter([
             { path: 'contratos/:id', element: <ContratoDetalhes /> },
             {
                 path: 'orcamentos',
-                element: <OrcamentosLayout />,
                 children: [
                     { index: true, element: <Orcamentos /> },
                     { path: 'solicitar', element: <SolicitarOrcamento /> },

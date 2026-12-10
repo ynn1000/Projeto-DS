@@ -216,7 +216,7 @@ function UsuarioModal({ usuario, salvando, deletando, erro, onClose, onCreate, o
     const [curso, setCurso] = useState<Curso | ''>(usuario?.curso ?? '');
     const [role, setRole] = useState<RoleUsuario>(usuario?.role ?? 'USER');
     const [ativo, setAtivo] = useState(usuario?.ativo ?? false);
-    const [semestreIngresso, setSemestreIngresso] = useState(usuario?.semestreIngresso ?? '');
+    const [semestreIngresso, setSemestreIngresso] = useState('');
     const [validacao, setValidacao] = useState('');
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -239,7 +239,9 @@ function UsuarioModal({ usuario, salvando, deletando, erro, onClose, onCreate, o
         }
 
         if (!senha) return setValidacao('Informe a senha.');
-        if (!semestreIngresso.trim()) return setValidacao('Informe o semestre de ingresso.');
+        if (semestreIngresso !== '1' && semestreIngresso !== '2') {
+            return setValidacao('Selecione 1 ou 2 para o semestre de ingresso.');
+        }
         if (role === 'ADMIN' && !window.confirm('Este usuário será criado como Diretor e terá acesso de administrador. Deseja continuar?')) return;
         void onCreate({
             nome: nome.trim(),
@@ -248,7 +250,7 @@ function UsuarioModal({ usuario, salvando, deletando, erro, onClose, onCreate, o
             matricula: matricula.trim(),
             curso,
             role,
-            semestreIngresso: semestreIngresso.trim(),
+            semestreIngresso,
         });
     }
 
@@ -315,7 +317,11 @@ function UsuarioModal({ usuario, salvando, deletando, erro, onClose, onCreate, o
                                     </select>
                                 </label>
                                 <label>Semestre de ingresso*
-                                    <input type="text" required value={semestreIngresso} onChange={(e) => setSemestreIngresso(e.target.value)} />
+                                    <select required value={semestreIngresso} onChange={(e) => setSemestreIngresso(e.target.value)}>
+                                        <option value="" disabled>Selecione o semestre</option>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                    </select>
                                 </label>
                             </div>
 
@@ -339,7 +345,6 @@ function UsuarioModal({ usuario, salvando, deletando, erro, onClose, onCreate, o
                                             className={role === 'ADMIN' ? 'active' : ''}
                                             onClick={() => setRole('ADMIN')}
                                         >
-                                            <span className="member-tipo-radio" aria-hidden="true" />
                                             Diretor (Administrador)
                                         </button>
                                     </div>

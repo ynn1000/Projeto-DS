@@ -92,5 +92,5 @@
     .sidebar nav { flex-direction: row; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
     .sidebar nav a { min-height: 40px; white-space: nowrap; padding: 0 12px; font-size: 13px; }
     .sidebar nav a.active::before { top: auto; right: 8px; bottom: 0; left: 8px; width: auto; height: 3px; }
-    .sidebar-footer { display: none; }
+    .sidebar-footer { padding-top: 0; }
 }

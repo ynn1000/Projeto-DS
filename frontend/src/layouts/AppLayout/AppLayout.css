@@ -1,3 +1,7 @@
+.app-session-status {
+    padding: 24px;
+}
+
 .app-layout {
     display: flex;
     min-height: 100vh;

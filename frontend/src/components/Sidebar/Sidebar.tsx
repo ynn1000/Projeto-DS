@@ -1,7 +1,21 @@
 import { NavLink } from "react-router-dom";
+import type { RoleUsuario } from "../../types/usuario";
 import "./Sidebar.css";
 
-export function Sidebar(){
+const itensMenu: { rota: string; titulo: string; perfil?: RoleUsuario }[] = [
+    { rota: "/app/meu-painel", titulo: "Meu painel", perfil: 'USER' },
+    { rota: "/app/geral", titulo: "Visão geral", perfil: 'ADMIN' },
+    { rota: "/app/transacoes", titulo: "Transações", perfil: 'ADMIN' },
+    { rota: "/app/documentos", titulo: "Documentos", perfil: 'ADMIN' },
+    { rota: "/app/contratos", titulo: "Contratos", perfil: 'ADMIN' },
+    { rota: "/app/orcamentos", titulo: "Orçamentos" },
+    { rota: "/app/distribuicao", titulo: "Distribuição", perfil: 'ADMIN' },
+    { rota: "/app/metas", titulo: "Metas" },
+    { rota: "/app/equipe", titulo: "Equipe", perfil: 'ADMIN' },
+];
+
+export function Sidebar({ perfil }: { perfil: RoleUsuario }) {
+    const itensVisiveis = itensMenu.filter((item) => !item.perfil || item.perfil === perfil);
     return(
             <aside className="sidebar">
                 <div className="sidebar-header">
@@ -11,15 +25,8 @@ export function Sidebar(){
                     <h2>Gestão Financeira</h2>
                 </div>
                 
-                <nav>
-                    <NavLink to="/app/geral">Visão geral</NavLink>
-                    <NavLink to="/app/transacoes">Transações</NavLink>
-                    <NavLink to="/app/documentos">Documentos</NavLink>
-                    <NavLink to="/app/contratos">Contratos</NavLink>
-                    <NavLink to="/app/orcamentos">Orçamentos</NavLink>
-                    <NavLink to="/app/distribuicao">Distribuição</NavLink>
-                    <NavLink to="/app/metas">Metas</NavLink>
-                    <NavLink to="/app/equipe">Equipe</NavLink>
+                <nav aria-label="Menu principal">
+                    {itensVisiveis.map(({ rota, titulo }) => <NavLink key={rota} to={rota}>{titulo}</NavLink>)}
                 </nav>
 
                 <div className="sidebar-footer">
