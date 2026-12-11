@@ -14,7 +14,6 @@ interface Painel {
 }
 
 const dataCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
-const nomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
 
 function Indicador({ titulo, valor, detalhe, carregando }: {
     titulo: string; valor?: number; detalhe: string; carregando: boolean;
@@ -58,6 +57,8 @@ export function Dashboard() {
     const [versao, setVersao] = useState(0);
     const [tipoModal, setTipoModal] = useState<TipoTransacao | null>(null);
     const [salvo, setSalvo] = useState(false);
+    const [baixandoRelatorio, setBaixandoRelatorio] = useState(false);
+    const [erroRelatorio, setErroRelatorio] = useState<string>();
 
     useEffect(() => {
         if (!logado) return;
@@ -88,6 +89,26 @@ export function Dashboard() {
     const proximos = recebimentos?.proximosVencimentos;
     const indisponivel = logado ? 'Dados indisponíveis' : 'Entre para consultar';
 
+    async function baixarRelatorio() {
+        setErroRelatorio(undefined);
+        setBaixandoRelatorio(true);
+        try {
+            const arquivo = await dashboardService.baixarRelatorio();
+            const url = window.URL.createObjectURL(arquivo);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'relatorio-financeiro-semestral.pdf';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        } catch (erro: unknown) {
+            setErroRelatorio(getApiError(erro, 'Não foi possível gerar o relatório financeiro.'));
+        } finally {
+            setBaixandoRelatorio(false);
+        }
+    }
+
     return (
         <div className="dashboard-page">
             <header className="dashboard-header app-page-header">
@@ -95,13 +116,22 @@ export function Dashboard() {
                     <h1>Dashboard financeiro</h1>
                     <p className="page-header-breadcrumb">Hut8&nbsp; / &nbsp;Financeiro&nbsp; / &nbsp;Visão geral</p>
                 </div>
-                <button type="button" className="dashboard-primary page-header-action" disabled={!logado}
-                    onClick={() => { setSalvo(false); setTipoModal('DESPESA'); }}>+ Novo lançamento</button>
-                <p className="dashboard-periodo page-header-disclaimer">GESTÃO FINANCEIRA <span>•</span> {nomeMes.format(new Date())}</p>
+                <div className="dashboard-header-actions">
+                    <button type="button" className="dashboard-secondary page-header-action dashboard-exportar"
+                        disabled={!logado || baixandoRelatorio} onClick={() => void baixarRelatorio()}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14" />
+                        </svg>
+                        <span>{baixandoRelatorio ? 'Gerando PDF…' : 'Exportar relatório'}</span>
+                    </button>
+                    <button type="button" className="dashboard-primary page-header-action" disabled={!logado}
+                        onClick={() => { setSalvo(false); setTipoModal('DESPESA'); }}>+ Novo lançamento</button>
+                </div>
             </header>
 
             <div className="dashboard-body">
                 {!logado && <p className="dashboard-message"><Link to="/auth/login">Entre na sua conta</Link> para consultar o painel.</p>}
+                {erroRelatorio && <p className="dashboard-message" role="alert">{erroRelatorio}</p>}
                 {painel?.erros.length ? <div className="dashboard-message" role="alert">
                     <strong>Não foi possível carregar todos os dados.</strong>
                     {painel.erros.map(erro => <p key={erro}>{erro}</p>)}

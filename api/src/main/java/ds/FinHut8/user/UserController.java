@@ -1,8 +1,9 @@
 package ds.FinHut8.user;
 
+import ds.FinHut8.solicitacao_orcamento.OrcamentoService;
+import ds.FinHut8.user.dtos.PerfilUsuarioDTO;
 import ds.FinHut8.user.dtos.UserResponseDTO;
 import ds.FinHut8.user.dtos.UserUpdateDTO;
-import ds.FinHut8.user.enums.UserRole;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,17 +17,27 @@ import java.util.UUID;
 @RequestMapping("/usuarios")
 public class UserController {
     private final UserService service;
+    private final OrcamentoService orcamentoService;
 
-    public UserController(UserService service){
+    public UserController(UserService service, OrcamentoService orcamentoService){
         this.service = service;
+        this.orcamentoService = orcamentoService;
     }
 
     @GetMapping("/me")
-    public PerfilUsuario consultarMeuPerfil(@AuthenticationPrincipal User usuario) {
-        return new PerfilUsuario(usuario.getNome(), usuario.getRole());
+    public PerfilUsuarioDTO getMeuPerfil(@AuthenticationPrincipal User usuario) {
+        return new PerfilUsuarioDTO(
+                usuario.getNome(),
+                usuario.getEmail(),
+                usuario.getMatricula(),
+                usuario.getCurso(),
+                usuario.getRole(),
+                usuario.getSemestreIngresso(),
+                usuario.getDataCriacao(),
+                usuario.isAtivo(),
+                orcamentoService.contarMinhas(usuario)
+        );
     }
-
-    public record PerfilUsuario(String nome, UserRole role) {}
 
     @GetMapping(params = "email")
     public ResponseEntity<UserResponseDTO> getUserByEmail(@RequestParam String email){

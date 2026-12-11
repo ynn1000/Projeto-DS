@@ -8,6 +8,8 @@ import ds.FinHut8.user.dtos.UserResponseDTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,13 +32,25 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDTO> login(@RequestBody AuthRequestDTO dados){
-        if(dados.email().equals("") || dados.senha().equals("")){
-            throw new IllegalArgumentException("Preencha todo o formulário de login.");
+        if(dados == null
+                || dados.email() == null
+                || dados.senha() == null
+                || dados.email().isBlank()
+                || dados.senha().isBlank()){
+            throw new org.springframework.security.authentication.BadCredentialsException("Credenciais inválidas");
         }
 
         AuthResponseDTO token = authService.login(dados);
         return ResponseEntity.ok(token);
     }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<?> credenciaisInvalidas() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErroLogin("E-mail ou senha inválidos."));
+    }
+
+    public record ErroLogin(String message) {}
 
     @PostMapping("/register")
     public ResponseEntity<UserResponseDTO> register(@RequestBody User user){

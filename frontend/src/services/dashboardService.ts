@@ -53,6 +53,9 @@ export const dashboardService = {
     async recebimentos(signal: AbortSignal) {
         return (await api.get<Recebimentos>('/dashboard/recebimentos', { signal })).data;
     },
+    async baixarRelatorio() {
+        return (await api.get<Blob>('/relatorios/financeiro', { responseType: 'blob' })).data;
+    },
     async opcoes(dataMovimento: string, signal: AbortSignal) {
         return (await api.get<OpcoesLancamento>('/dashboard/opcoes-lancamento', {
             params: { dataMovimento }, signal,

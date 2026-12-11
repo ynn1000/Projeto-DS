@@ -59,6 +59,10 @@ public class OrcamentoService {
                 .toList();
     }
 
+    public long contarMinhas(User usuario) {
+        return repository.contarPorSolicitante(usuario.getMatricula());
+    }
+
     // Consulta uma solicitação: dono ou admin
     public OrcamentoResponseDTO consultar(Integer id, User usuario) {
         Orcamento orcamento = buscarOuFalhar(id);

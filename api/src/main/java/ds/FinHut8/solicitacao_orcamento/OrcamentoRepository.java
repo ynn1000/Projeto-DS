@@ -89,6 +89,17 @@ public class OrcamentoRepository {
                 .list();
     }
 
+    public long contarPorSolicitante(String solicitanteId) {
+        return jdbc.sql("""
+                SELECT COUNT(*)
+                FROM public.solicitacao_orcamento
+                WHERE solicitante_id = :solicitante
+                """)
+                .param("solicitante", solicitanteId)
+                .query(Long.class)
+                .single();
+    }
+
     // status == null lista todas
     public List<Orcamento> findAll(OrcamentoStatus status) {
         if (status == null) {

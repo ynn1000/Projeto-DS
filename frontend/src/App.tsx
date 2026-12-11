@@ -12,15 +12,7 @@ import { Orcamentos } from './pages/solicitar_orcamento/Orcamentos';
 import { OrcamentoDetalhes } from './pages/solicitar_orcamento/OrcamentoDetalhes';
 import { SolicitarOrcamento } from './pages/solicitar_orcamento';
 import { NovaTransacao, Transacoes } from './pages/transacoes'
-
-function EmDesenvolvimento({ titulo }: { titulo: string }) {
-    return (
-        <section style={{ padding: '40px 48px' }}>
-            <h1>{titulo}</h1>
-            <p>Esta página será implementada em uma próxima etapa.</p>
-        </section>
-    );
-}
+import { Perfil } from './pages/perfil';
 
 const router = createBrowserRouter([
     { path: '/', element: <Navigate to="/auth/login" replace /> },
@@ -53,7 +45,7 @@ const router = createBrowserRouter([
             { path: 'distribuicao', element: <Distribuicao /> },
             { path: 'metas', element: <Metas /> },
             { path: 'equipe', element: <Equipe /> },
-            { path: 'perfil', element: <EmDesenvolvimento titulo="Perfil" /> },
+            { path: 'perfil', element: <Perfil /> },
         ],
     },
 ]);

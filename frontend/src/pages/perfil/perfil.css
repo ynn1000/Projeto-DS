@@ -1,0 +1,80 @@
+.perfil-conteudo {
+    display: grid;
+    gap: 20px;
+    padding: 32px 48px 48px;
+}
+
+.perfil-card {
+    margin: 0;
+    padding: 24px;
+    border: 1px solid var(--hut8-line);
+    border-radius: 12px;
+    background: var(--hut8-card);
+}
+
+.perfil-card h2 {
+    margin: 0;
+    color: var(--hut8-ink);
+    font-size: 1.15rem;
+}
+
+.perfil-resumo,
+.perfil-solicitacoes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.perfil-resumo h2 { margin-top: 6px; font-size: 1.5rem; }
+.perfil-resumo p:not(.perfil-etiqueta) { margin: 8px 0 0; color: var(--hut8-text-muted); }
+.perfil-etiqueta { margin: 0 0 8px; color: var(--hut8-text-muted); font-size: .82rem; font-weight: 600; }
+
+.perfil-status {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--hut8-paper);
+    color: var(--hut8-text-muted);
+    font-size: .82rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.perfil-ativo { background: #eff8d7; color: #355000; }
+.perfil-solicitacoes strong { margin-left: auto; font-size: 2rem; font-variant-numeric: tabular-nums; }
+.perfil-solicitacoes a { color: var(--hut8-ink); font-size: .9rem; font-weight: 650; }
+
+.perfil-detalhes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 32px;
+    margin: 24px 0 0;
+}
+
+.perfil-detalhes div { min-width: 0; }
+.perfil-detalhes dt { margin-bottom: 6px; color: var(--hut8-text-muted); font-size: .85rem; }
+.perfil-detalhes dd { margin: 0; color: var(--hut8-ink); font-weight: 600; overflow-wrap: anywhere; }
+.perfil-nota { margin: 0; color: var(--hut8-text-muted); font-size: .82rem; }
+.perfil-erro p { margin: 0 0 14px; color: var(--hut8-danger); }
+.perfil-erro button { min-height: 40px; padding: 0 14px; border: 1px solid var(--hut8-line); border-radius: 8px; background: var(--hut8-card); cursor: pointer; }
+.perfil-erro button:hover { background: var(--hut8-paper); }
+.app-content .app-page-header .perfil-sair {
+    justify-content: center;
+    background: var(--hut8-danger);
+    color: #fff;
+    text-align: center;
+}
+.app-content .app-page-header .perfil-sair:hover:not(:disabled) { background: #841818; }
+
+@media (max-width: 900px) {
+    .perfil-conteudo { padding-inline: 24px; }
+}
+
+@media (max-width: 600px) {
+    .perfil-conteudo { gap: 16px; padding: 16px; }
+    .perfil-card { padding: 18px; }
+    .perfil-resumo { align-items: flex-start; flex-direction: column; }
+    .perfil-solicitacoes { align-items: flex-start; flex-wrap: wrap; }
+    .perfil-solicitacoes strong { margin-left: 0; }
+    .perfil-detalhes { grid-template-columns: 1fr; gap: 16px; }
+}

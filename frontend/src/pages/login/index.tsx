@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import api, { getApiError } from '../../services/api';
 import './login.css';
@@ -22,7 +23,11 @@ export function Login() {
             setSenha('');
             navigate('/app', { replace: true });
         } catch (error) {
-            setErro(getApiError(error, 'Não foi possível realizar o login.'));
+            if (axios.isAxiosError(error) && error.response?.status === 401) {
+                setErro('E-mail ou senha inválidos.');
+            } else {
+                setErro(getApiError(error, 'Não foi possível realizar o login.'));
+            }
         } finally {
             setCarregando(false);
         }

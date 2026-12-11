@@ -3,7 +3,14 @@ export type Curso = 'CCOMP' | 'ENGCOMP' | 'DESIGN' | 'OUTRO';
 
 export interface PerfilUsuario {
     nome: string;
+    email: string;
+    matricula: string;
+    curso: Curso;
     role: RoleUsuario;
+    semestreIngresso: string;
+    dataCriacao: string;
+    ativo: boolean;
+    totalSolicitacoes: number;
 }
 
 export interface Usuario {

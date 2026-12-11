@@ -17,7 +17,14 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
-        if (axios.isAxiosError(error) && error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
+        if (
+            axios.isAxiosError(error)
+            && error.response?.status === 401
+            && (
+                error.config?.url?.includes('/solicitar_orcamento/perfil')
+                || error.config?.url?.includes('/usuarios/me')
+            )
+        ) {
             localStorage.removeItem('session');
             if (window.location.pathname !== '/auth/login') window.location.assign('/auth/login');
         }

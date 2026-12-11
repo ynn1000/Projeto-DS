@@ -28,8 +28,7 @@ public class SecurityFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getMethod().equals("POST")
-                && request.getServletPath().equals("/auth/login");
+        return request.getServletPath().startsWith("/auth/");
     }
 
     @Override

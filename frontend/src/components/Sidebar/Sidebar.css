@@ -2,7 +2,11 @@
     display: flex;
     flex: 0 0 275px;
     flex-direction: column;
-    min-height: 100vh;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    min-height: 0;
     padding: 24px 15px 26px;
     background: #0c0c0d;
     color: #f7f7f7;
@@ -34,9 +38,16 @@
 
 .sidebar nav {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
+
+.sidebar nav::-webkit-scrollbar { display: none; }
 
 .sidebar nav a,
 .sidebar-footer a {
@@ -55,14 +66,16 @@
 .sidebar nav a:hover,
 .sidebar-footer a:hover { background: #1c1c1c; }
 
-.sidebar nav a.active {
+.sidebar nav a.active,
+.sidebar-footer a.active {
     position: relative;
     background: #262626;
     color: #fff;
     font-weight: 650;
 }
 
-.sidebar nav a.active::before {
+.sidebar nav a.active::before,
+.sidebar-footer a.active::before {
     position: absolute;
     top: 6px;
     bottom: 6px;
@@ -79,18 +92,22 @@
     border-top: 1px solid #777;
 }
 
-.sidebar-footer a { min-height: auto; padding: 12px 5px 0; }
+.sidebar-footer a { min-height: 53px; padding: 0 24px; }
 
 @media (max-width: 760px) {
     .sidebar {
+        position: static;
         flex: 0 0 auto;
+        align-self: auto;
+        height: auto;
         min-height: auto;
         padding: 14px;
     }
     .sidebar-header { flex-direction: row; align-items: center; gap: 12px; padding: 0 8px 14px; }
     .sidebar-header .hut8-logo { width: 30px; height: 40px; margin: 0; }
-    .sidebar nav { flex-direction: row; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .sidebar nav { flex: 0 0 auto; flex-direction: row; gap: 6px; min-height: auto; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
     .sidebar nav a { min-height: 40px; white-space: nowrap; padding: 0 12px; font-size: 13px; }
-    .sidebar nav a.active::before { top: auto; right: 8px; bottom: 0; left: 8px; width: auto; height: 3px; }
+    .sidebar nav a.active::before,
+    .sidebar-footer a.active::before { top: auto; right: 8px; bottom: 0; left: 8px; width: auto; height: 3px; }
     .sidebar-footer { padding-top: 0; }
 }
